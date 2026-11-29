@@ -1081,7 +1081,7 @@ export default function StockMonitoringPage() {
 
   // Reset to Baseline: Seluruh Siklus Mutasi Penuh (Batch 1-21 - 798 Mutasi)
   const handleResetToBaseline = () => {
-    if (window.confirm('Muat ulang seluruh riwayat mutasi (Batch 01-21 Nov — 798 Mutasi)?')) {
+    if (window.confirm('Muat ulang seluruh riwayat mutasi (Batch 1–21: 01–29 Nov — 798 Mutasi)?')) {
       setStockItems(DEFAULT_STOCK_ITEMS_ALL);
       setMovements(DEFAULT_STOCK_MOVEMENTS);
       saveStockToStorage(DEFAULT_STOCK_ITEMS_ALL);
@@ -1089,7 +1089,7 @@ export default function StockMonitoringPage() {
       clearOpnameDraftFromStorage();
       const newOpname = loadOpnameDraftFromStorage(DEFAULT_STOCK_ITEMS_ALL);
       setOpnameSession(newOpname);
-      showToast('📦 Seluruh riwayat mutasi Batch 01-21 Nov (798 transaksi) berhasil dimuat utuh.');
+      showToast('📦 Seluruh riwayat mutasi Batch 1–21 (01–29 Nov, 798 transaksi) berhasil dimuat utuh.');
     }
   };
 
@@ -1114,7 +1114,7 @@ export default function StockMonitoringPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `SPPG_Wonodri3_Stok_01_21_Nov2026.csv`);
+    link.setAttribute('download', `SPPG_Wonodri3_Stok_Batch1_21_01_29Nov2026.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1437,7 +1437,7 @@ export default function StockMonitoringPage() {
             <div className="space-y-0.5">
               <span className="text-[13px] font-bold text-slate-500">Total Bahan Baku</span>
               <div className="text-xl sm:text-2xl font-bold text-slate-900">{summary.totalItems} Item</div>
-              <span className="text-xs text-slate-500 font-medium">Batch 01–21 Nov 2026</span>
+              <span className="text-xs text-slate-500 font-medium">Batch 1–21 (01–29 Nov 2026)</span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-ink/5 border border-ink/15 flex items-center justify-center shrink-0">
               <Boxes className="w-5 h-5 text-blue-600" />
@@ -1637,7 +1637,7 @@ export default function StockMonitoringPage() {
                 type="button"
                 onClick={handleResetToBaseline}
                 className="text-slate-500 hover:text-slate-800 p-2 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Muat Ulang 399 Bahan Batch 01-21 Nov (798 Mutasi)"
+                title="Muat Ulang 399 Bahan Batch 1–21 (01–29 Nov, 798 Mutasi)"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -1836,7 +1836,7 @@ export default function StockMonitoringPage() {
                       className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm border border-slate-300 flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Muat 399 Bahan Batch 01-21 Nov</span>
+                      <span>Muat 399 Bahan (Batch 1–21)</span>
                     </button>
                   </div>
                 </div>
@@ -1969,7 +1969,7 @@ export default function StockMonitoringPage() {
                               className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-300 cursor-pointer flex items-center gap-1.5"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              <span>Muat 399 Bahan Batch 01-21 Nov</span>
+                              <span>Muat 399 Bahan (Batch 1–21)</span>
                             </button>
                           </div>
                         </td>
@@ -2453,7 +2453,7 @@ export default function StockMonitoringPage() {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">Buku Register Mutasi Stok (Audit Trail)</h3>
                 <p className="text-sm text-slate-500">
-                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 01–21 Nov 2026).
+                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 1–21: Masuk 01–29 Nov &bull; Masak 02–30 Nov 2026).
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
