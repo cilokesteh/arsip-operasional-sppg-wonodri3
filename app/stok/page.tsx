@@ -123,7 +123,7 @@ export default function StockMonitoringPage() {
   const [isOpnameDirty, setIsOpnameDirty] = useState<boolean>(false);
 
   // Modal Print Type: Masuk/Keluar Masak per Batch, atau Rekap Mutasi
-  const [printReportType, setPrintReportType] = useState<string>('B20_OUT');
+  const [printReportType, setPrintReportType] = useState<string>('B21_OUT');
   // v3.x — rekap mingguan/bulanan: tanggal awal periode (default Senin berjalan /
   // tanggal 1 bulan berjalan, diisi otomatis saat mode dipilih).
   const [periodStart, setPeriodStart] = useState<string>('');
@@ -166,12 +166,12 @@ export default function StockMonitoringPage() {
     return `${parts[2]} ${months[mIdx] || ''}`;
   };
 
-  // Dinamis: Deteksi batch baru / cloud di luar B1..B20
+  // Dinamis: Deteksi batch baru / cloud di luar B1..B21
   const dynamicBatchGroups = useMemo(() => {
     const legacySet = new Set([
       '01-NOV', '02-NOV', '03-NOV', '04-NOV', '05-NOV', '06-NOV', '07-NOV', '08-NOV', '09-NOV', '10-NOV',
       '11-NOV', '12-NOV', '13-NOV', '14-NOV', '15-NOV', '16-NOV', '17-NOV', '18-NOV', '19-NOV', '20-NOV',
-      'ALL',
+      '21-NOV', 'ALL',
     ]);
     const map = new Map<string, StockItem[]>();
     for (const item of stockItems) {
@@ -211,6 +211,10 @@ export default function StockMonitoringPage() {
       { value: 'MONTH_OUT', icon: '🗓', title: 'Keluar Masak Harian Bulanan', count: countBatchesInPeriod(false, monthStartDefault, 'OUT') },
     ] },
     ...dynamicBatchGroups,
+    { label: 'Batch 21 — Masuk 29 Nov / Masak 30 Nov', options: [
+      { value: 'B21_OUT', icon: '📤', title: 'Keluar Masak 30 Nov', count: 19 },
+      { value: 'B21_IN', icon: '📥', title: 'Masuk 29 Nov', count: 19 },
+    ] },
     { label: 'Batch 20 — Masuk 26 Nov / Masak 27 Nov', options: [
       { value: 'B20_OUT', icon: '📤', title: 'Keluar Masak 27 Nov', count: 17 },
       { value: 'B20_IN', icon: '📥', title: 'Masuk 26 Nov', count: 17 },
@@ -292,7 +296,7 @@ export default function StockMonitoringPage() {
       { value: 'B1_IN', icon: '📥', title: 'Masuk 01 Nov', count: 16 },
     ] },
     { label: 'Rekap', options: [
-      { value: 'MUTASI', icon: '📊', title: 'Rekap Mutasi', count: 760 },
+      { value: 'MUTASI', icon: '📊', title: 'Rekap Mutasi', count: 798 },
     ] },
   ];
   const currentPrintOption = PRINT_REPORT_GROUPS.flatMap((g) => g.options).find((o) => o.value === printReportType) ?? PRINT_REPORT_GROUPS[0].options[0];
@@ -314,6 +318,9 @@ export default function StockMonitoringPage() {
 
   // Items untuk Dokumen Berita Acara A4
   const reportItems = useMemo(() => {
+    if (printReportType === 'B21_OUT' || printReportType === 'B21_IN') {
+      return stockItems.filter((i) => i.batch === '21-NOV');
+    }
     if (printReportType === 'B20_OUT' || printReportType === 'B20_IN') {
       return stockItems.filter((i) => i.batch === '20-NOV');
     }
@@ -447,20 +454,20 @@ export default function StockMonitoringPage() {
   const [formAddMinAlert, setFormAddMinAlert] = useState<number>(5);
   const [formAddDailyUsage, setFormAddDailyUsage] = useState<number>(2);
   const [formAddSupplier, setFormAddSupplier] = useState<string>('Yayasan Berkat Makmur Sentosa');
-  const [formAddNotes, setFormAddNotes] = useState<string>('Penerimaan tgl 26 Nov 2026');
+  const [formAddNotes, setFormAddNotes] = useState<string>('Penerimaan tgl 29 Nov 2026');
 
   // Form States for Restock
   const [formRestockItemId, setFormRestockItemId] = useState<string>('bhk-01');
-  const [formRestockDate, setFormRestockDate] = useState<string>('2026-11-26');
+  const [formRestockDate, setFormRestockDate] = useState<string>('2026-11-29');
   const [formRestockQty, setFormRestockQty] = useState<number>(20);
   const [formRestockVendor, setFormRestockVendor] = useState<string>('Yayasan Berkat Makmur Sentosa');
-  const [formRestockInvoice, setFormRestockInvoice] = useState<string>('GRN-20261126-01');
-  const [formRestockNotes, setFormRestockNotes] = useState<string>('Bahan baku masuk tgl 26 Nov 2026');
+  const [formRestockInvoice, setFormRestockInvoice] = useState<string>('GRN-20261129-01');
+  const [formRestockNotes, setFormRestockNotes] = useState<string>('Bahan baku masuk tgl 29 Nov 2026');
 
   // Form States for Usage
   const [formUsageItemId, setFormUsageItemId] = useState<string>('bhk-01');
   const [formUsageQty, setFormUsageQty] = useState<number>(10);
-  const [formUsageMenu, setFormUsageMenu] = useState<string>('Produksi Dapur MBG 1.541 Porsi (27 Nov 2026)');
+  const [formUsageMenu, setFormUsageMenu] = useState<string>('Produksi Dapur MBG 1.541 Porsi (30 Nov 2026)');
   const [formUsageNotes, setFormUsageNotes] = useState<string>('Dikeluarkan penuh untuk pengolahan masak dapur');
 
   // Feedback Notification Toast
@@ -850,7 +857,7 @@ export default function StockMonitoringPage() {
     setFormAddMinAlert(5);
     setFormAddDailyUsage(2);
     setFormAddSupplier('Yayasan Berkat Makmur Sentosa');
-    setFormAddNotes('Penerimaan masuk 26 Nov 2026');
+    setFormAddNotes('Penerimaan masuk 29 Nov 2026');
     setShowAddItemModal(true);
   };
 
@@ -874,9 +881,9 @@ export default function StockMonitoringPage() {
       minStockAlert: Number(formAddMinAlert) || 0,
       dailyUsageAvg: Number(formAddDailyUsage) || 0,
       supplierName: formAddSupplier || 'Yayasan Berkat Makmur Sentosa',
-      lastRestockDate: '2026-11-26',
-      lastUsageDate: '2026-11-27',
-      batch: '20-NOV',
+      lastRestockDate: '2026-11-29',
+      lastUsageDate: '2026-11-30',
+      batch: '21-NOV',
       notes: formAddNotes || undefined,
     };
 
@@ -921,9 +928,9 @@ export default function StockMonitoringPage() {
       setFormRestockItemId(stockItems[0]?.id || '');
       setFormRestockVendor(stockItems[0]?.supplierName || 'Yayasan Berkat Makmur Sentosa');
     }
-    setFormRestockDate('2026-11-26');
+    setFormRestockDate('2026-11-29');
     setFormRestockQty(20);
-    setFormRestockInvoice(`GRN-20261126-${Date.now().toString().slice(-4)}`);
+    setFormRestockInvoice(`GRN-20261129-${Date.now().toString().slice(-4)}`);
     setShowRestockModal(true);
   };
 
@@ -992,7 +999,7 @@ export default function StockMonitoringPage() {
 
     const newMovement: StockMovement = {
       id: `mov-${Date.now()}`,
-      date: formRestockDate || '2026-11-19',
+      date: formRestockDate || '2026-11-29',
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       itemId: target.id,
       itemName: target.name,
@@ -1000,9 +1007,9 @@ export default function StockMonitoringPage() {
       qty: qty,
       uom: target.uom,
       balanceAfter: Number((target.currentStock + qty).toFixed(2)),
-      reference: formRestockInvoice || 'GRN-20261122-01',
+      reference: formRestockInvoice || 'GRN-20261129-01',
       loggedBy: 'Security Andrie (Petugas Timbangan)',
-      notes: formRestockNotes || 'Penerimaan bahan baku masuk tgl 22 Nov 2026',
+      notes: formRestockNotes || 'Penerimaan bahan baku masuk tgl 29 Nov 2026',
     };
 
     const updatedMovements = [newMovement, ...movements];
@@ -1040,7 +1047,7 @@ export default function StockMonitoringPage() {
           ...item,
           currentStock: newBalance,
           usedStock: Number((item.usedStock + qty).toFixed(2)),
-          lastUsageDate: '2026-11-23',
+          lastUsageDate: '2026-11-30',
         };
       }
       return item;
@@ -1048,7 +1055,7 @@ export default function StockMonitoringPage() {
 
     const newMovement: StockMovement = {
       id: `mov-${Date.now()}`,
-      date: '2026-11-27',
+      date: '2026-11-30',
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       itemId: target.id,
       itemName: target.name,
@@ -1056,9 +1063,9 @@ export default function StockMonitoringPage() {
       qty: qty,
       uom: target.uom,
       balanceAfter: newBalance,
-      reference: formUsageMenu || 'BOM-MSK-20261127',
+      reference: formUsageMenu || 'BOM-MSK-20261130',
       loggedBy: 'Seksi Pengolahan Dapur',
-      notes: formUsageNotes || 'Pemakaian bahan masak MBG tgl 27 Nov 2026',
+      notes: formUsageNotes || 'Pemakaian bahan masak MBG tgl 30 Nov 2026',
     };
 
     const updatedMovements = [newMovement, ...movements];
@@ -1072,9 +1079,9 @@ export default function StockMonitoringPage() {
     showToast(`🍳 Pemakaian dapur dicatat: -${qty} ${target.uom} ${target.name}`);
   };
 
-  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (Batch 1-20 - 760 Mutasi)
+  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (Batch 1-21 - 798 Mutasi)
   const handleResetToBaseline = () => {
-    if (window.confirm('Muat ulang seluruh riwayat mutasi (Batch 01-20 Nov — 760 Mutasi)?')) {
+    if (window.confirm('Muat ulang seluruh riwayat mutasi (Batch 01-21 Nov — 798 Mutasi)?')) {
       setStockItems(DEFAULT_STOCK_ITEMS_ALL);
       setMovements(DEFAULT_STOCK_MOVEMENTS);
       saveStockToStorage(DEFAULT_STOCK_ITEMS_ALL);
@@ -1082,7 +1089,7 @@ export default function StockMonitoringPage() {
       clearOpnameDraftFromStorage();
       const newOpname = loadOpnameDraftFromStorage(DEFAULT_STOCK_ITEMS_ALL);
       setOpnameSession(newOpname);
-      showToast('📦 Seluruh riwayat mutasi Batch 01-20 Nov (760 transaksi) berhasil dimuat utuh.');
+      showToast('📦 Seluruh riwayat mutasi Batch 01-21 Nov (798 transaksi) berhasil dimuat utuh.');
     }
   };
 
@@ -1107,7 +1114,7 @@ export default function StockMonitoringPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `SPPG_Wonodri3_Stok_01_20_Nov2026.csv`);
+    link.setAttribute('download', `SPPG_Wonodri3_Stok_01_21_Nov2026.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1355,14 +1362,14 @@ export default function StockMonitoringPage() {
         <div className="px-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="eyebrow">Selesai Dimasak (27 Nov 2026)</span>
+              <span className="eyebrow">Selesai Dimasak (30 Nov 2026)</span>
               <span className="text-sm text-slate-400">•</span>
               <span className="text-sm text-slate-500 font-medium">BGN TA 2026 — SPPG Wonodri 3 Kota Semarang</span>
             </div>
             <h1 className="page-title">Monitoring Stok &amp; Kuantitas Bahan Masak</h1>
             <div className="gold-rule" aria-hidden="true" />
             <p className="text-sm sm:text-sm text-slate-600 leading-relaxed">
-              Tercatat 20 siklus mutasi: <strong>Batch 1–20</strong> (Masuk 01–26 Nov &bull; Masak 02–27 Nov) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
+              Tercatat 21 siklus mutasi: <strong>Batch 1–21</strong> (Masuk 01–29 Nov &bull; Masak 02–30 Nov) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
             </p>
           </div>
 
@@ -1394,7 +1401,7 @@ export default function StockMonitoringPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenPrintFor('B20_IN')}
+              onClick={() => handleOpenPrintFor('B21_IN')}
               className="px-3 py-2 rounded-xl text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Masuk"
             >
@@ -1403,7 +1410,7 @@ export default function StockMonitoringPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenPrintFor('B20_OUT')}
+              onClick={() => handleOpenPrintFor('B21_OUT')}
               className="px-3 py-2 rounded-xl text-sm font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Keluar Masak"
             >
@@ -1430,24 +1437,24 @@ export default function StockMonitoringPage() {
             <div className="space-y-0.5">
               <span className="text-[13px] font-bold text-slate-500">Total Bahan Baku</span>
               <div className="text-xl sm:text-2xl font-bold text-slate-900">{summary.totalItems} Item</div>
-              <span className="text-xs text-slate-500 font-medium">Batch 01–20 Nov 2026</span>
+              <span className="text-xs text-slate-500 font-medium">Batch 01–21 Nov 2026</span>
             </div>
             <div className="w-10 h-10 rounded-xl bg-ink/5 border border-ink/15 flex items-center justify-center shrink-0">
               <Boxes className="w-5 h-5 text-blue-600" />
             </div>
           </div>
 
-          {/* Card 2: Total Muatan Masuk (01-22 Nov) */}
+          {/* Card 2: Total Muatan Masuk (01-29 Nov) */}
           <div
             onClick={() => {
               setActiveMainTab('movements');
               setMovementFilterType('IN');
             }}
             className="bg-white rounded-xl border border-line p-4 flex items-center justify-between cursor-pointer hover:border-emerald-300 transition-colors"
-            title="Klik untuk lihat mutasi masuk 01-26 Nov"
+            title="Klik untuk lihat mutasi masuk 01-29 Nov"
           >
             <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Total Masuk (01-26 Nov 2026)</span>
+              <span className="text-[13px] font-bold text-slate-500">Total Masuk (01-29 Nov 2026)</span>
               <div className="text-xl sm:text-2xl font-bold text-emerald-700">
                 {summary.totalKgMasuk} KG
               </div>
@@ -1458,17 +1465,17 @@ export default function StockMonitoringPage() {
             </div>
           </div>
 
-          {/* Card 3: Keluar Masak (02-23 Nov) */}
+          {/* Card 3: Keluar Masak (02-30 Nov) */}
           <div
             onClick={() => {
               setActiveMainTab('movements');
               setMovementFilterType('OUT');
             }}
             className="bg-white rounded-xl border border-line p-4 flex items-center justify-between cursor-pointer hover:border-indigo-300 transition-colors"
-            title="Klik untuk lihat mutasi keluar masak 02-27 Nov"
+            title="Klik untuk lihat mutasi keluar masak 02-30 Nov"
           >
             <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Total Keluar Masak (02-27 Nov)</span>
+              <span className="text-[13px] font-bold text-slate-500">Total Keluar Masak (02-30 Nov)</span>
               <div className="text-xl sm:text-2xl font-bold text-indigo-700">
                 {summary.totalKgKeluar} KG
               </div>
@@ -1630,7 +1637,7 @@ export default function StockMonitoringPage() {
                 type="button"
                 onClick={handleResetToBaseline}
                 className="text-slate-500 hover:text-slate-800 p-2 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Muat Ulang 380 Bahan Batch 01-20 Nov (760 Mutasi)"
+                title="Muat Ulang 399 Bahan Batch 01-21 Nov (798 Mutasi)"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -1730,7 +1737,7 @@ export default function StockMonitoringPage() {
                 >
                   <option value="ALL">Semua Bahan ({stockItems.length})</option>
                   {dynamicBatchGroups.map((g) => {
-                    const legacyList = ['01-NOV','02-NOV','03-NOV','04-NOV','05-NOV','06-NOV','07-NOV','08-NOV','09-NOV','10-NOV','11-NOV','12-NOV','13-NOV','14-NOV','15-NOV','16-NOV','17-NOV','18-NOV','19-NOV','20-NOV','ALL'];
+                    const legacyList = ['01-NOV','02-NOV','03-NOV','04-NOV','05-NOV','06-NOV','07-NOV','08-NOV','09-NOV','10-NOV','11-NOV','12-NOV','13-NOV','14-NOV','15-NOV','16-NOV','17-NOV','18-NOV','19-NOV','20-NOV','21-NOV','ALL'];
                     const bKey = stockItems.find((i) => !legacyList.includes(i.batch) && g.label.includes(i.batch.replace(/[^0-9]/g, '')))?.batch;
                     if (!bKey) return null;
                     return (
@@ -1739,6 +1746,7 @@ export default function StockMonitoringPage() {
                       </option>
                     );
                   })}
+                  <option value="21-NOV">Batch 29 Nov → Masak 30 Nov ({stockItems.filter(i => i.batch === '21-NOV').length})</option>
                   <option value="20-NOV">Batch 26 Nov → Masak 27 Nov ({stockItems.filter(i => i.batch === '20-NOV').length})</option>
                   <option value="19-NOV">Batch 25 Nov → Masak 26 Nov ({stockItems.filter(i => i.batch === '19-NOV').length})</option>
                   <option value="18-NOV">Batch 24 Nov → Masak 25 Nov ({stockItems.filter(i => i.batch === '18-NOV').length})</option>
@@ -1811,7 +1819,7 @@ export default function StockMonitoringPage() {
                   <Boxes className="w-10 h-10 mx-auto mb-3 text-slate-300" />
                   <p className="font-bold text-slate-700 text-sm">Inventory Belum Memiliki Data Bahan Baku</p>
                   <p className="text-sm text-slate-400 mt-1">
-                    Mulai tambahkan bahan baru atau muat 17 bahan masuk 26 Nov 2026.
+                    Mulai tambahkan bahan baru atau muat 19 bahan masuk 29 Nov 2026.
                   </p>
                   <div className="flex flex-col gap-2 mt-4">
                     <button
@@ -1828,7 +1836,7 @@ export default function StockMonitoringPage() {
                       className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm border border-slate-300 flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Muat 380 Bahan Batch 01-20 Nov</span>
+                      <span>Muat 399 Bahan Batch 01-21 Nov</span>
                     </button>
                   </div>
                 </div>
@@ -1961,7 +1969,7 @@ export default function StockMonitoringPage() {
                               className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-300 cursor-pointer flex items-center gap-1.5"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              <span>Muat 380 Bahan Batch 01-20 Nov</span>
+                              <span>Muat 399 Bahan Batch 01-21 Nov</span>
                             </button>
                           </div>
                         </td>
@@ -2071,7 +2079,7 @@ export default function StockMonitoringPage() {
                   Menampilkan <strong>{filteredItems.length}</strong> bahan baku terdaftar
                 </div>
                 <div className="font-mono text-[13px] text-slate-500">
-                  Total Masuk (01-26 Nov): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak (02-27 Nov): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov)
+                  Total Masuk (01-29 Nov): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak (02-30 Nov): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov)
                 </div>
               </div>
             </div>
@@ -2092,7 +2100,7 @@ export default function StockMonitoringPage() {
                     <span className="text-sm font-mono text-slate-500">{opnameSession.id}</span>
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                    Stock Opname Timbangan Fisik Dapur (Paska Masak 27 Nov)
+                    Stock Opname Timbangan Fisik Dapur (Paska Masak 30 Nov)
                   </h3>
                   <p className="text-sm text-slate-500">
                     Petugas: <strong>{opnameSession.checkerName}</strong> &bull; Tanggal: <strong>{opnameSession.date}</strong>
@@ -2445,13 +2453,13 @@ export default function StockMonitoringPage() {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">Buku Register Mutasi Stok (Audit Trail)</h3>
                 <p className="text-sm text-slate-500">
-                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 01–20 Nov 2026).
+                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 01–21 Nov 2026).
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => handleOpenPrintFor('B20_IN')}
+                  onClick={() => handleOpenPrintFor('B21_IN')}
                   className="px-3 py-1.5 rounded-xl text-sm font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex items-center gap-1 cursor-pointer transition-colors"
                   title="Download Dokumen Berita Acara PDF Bahan Masuk"
                 >
@@ -2460,7 +2468,7 @@ export default function StockMonitoringPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleOpenPrintFor('B20_OUT')}
+                  onClick={() => handleOpenPrintFor('B21_OUT')}
                   className="px-3 py-1.5 rounded-xl text-sm font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex items-center gap-1 cursor-pointer transition-colors"
                   title="Download Dokumen Berita Acara PDF Bahan Keluar Masak"
                 >
@@ -2511,6 +2519,8 @@ export default function StockMonitoringPage() {
                 <select
                   value={
                     movementFilterType === 'ALL' && !movementSearch ? 'ALL'
+                    : movementFilterType === 'OUT' && movementSearch === '2026-11-30' ? 'OUT_1130'
+                    : movementFilterType === 'IN' && movementSearch === '2026-11-29' ? 'IN_1129'
                     : movementFilterType === 'OUT' && movementSearch === '2026-11-27' ? 'OUT_1127'
                     : movementFilterType === 'IN' && movementSearch === '2026-11-26' ? 'IN_1126'
                     : movementFilterType === 'OUT' && movementSearch === '2026-11-26' ? 'OUT_1126'
@@ -2550,6 +2560,8 @@ export default function StockMonitoringPage() {
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v === 'ALL') { setMovementFilterType('ALL'); setMovementSearch(''); }
+                    else if (v === 'OUT_1130') { setMovementFilterType('OUT'); setMovementSearch('2026-11-30'); }
+                    else if (v === 'IN_1129') { setMovementFilterType('IN'); setMovementSearch('2026-11-29'); }
                     else if (v === 'OUT_1127') { setMovementFilterType('OUT'); setMovementSearch('2026-11-27'); }
                     else if (v === 'IN_1126') { setMovementFilterType('IN'); setMovementSearch('2026-11-26'); }
                     else if (v === 'OUT_1126') { setMovementFilterType('OUT'); setMovementSearch('2026-11-26'); }
@@ -2588,6 +2600,8 @@ export default function StockMonitoringPage() {
                   className="flex-1 min-w-0 bg-slate-50 border border-line rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:border-blue-600 cursor-pointer"
                 >
                   <option value="ALL">Semua Mutasi ({movements.length})</option>
+                  <option value="OUT_1130">- Masak 30 Nov (19)</option>
+                  <option value="IN_1129">+ Masuk 29 Nov (19)</option>
                   <option value="OUT_1127">- Masak 27 Nov (17)</option>
                   <option value="IN_1126">+ Masuk 26 Nov (17)</option>
                   <option value="OUT_1126">- Masak 26 Nov (28)</option>
@@ -2773,48 +2787,48 @@ export default function StockMonitoringPage() {
                 </h3>
               </div>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Kebutuhan bahan pangan untuk pengolahan menu sajian 1.541 Porsi MBG tanggal <strong>Jumat, 27 November 2026</strong> telah terpenuhi 100% dari penerimaan logistik tgl 26 November 2026. (Menu Resmi: Nasi Putih, Telur Semur, Tempe Goreng, Tumis Pakcoy Wortel, Kelengkeng.)
+                Kebutuhan bahan pangan untuk pengolahan menu sajian 1.541 Porsi MBG tanggal <strong>Senin, 30 November 2026</strong> telah terpenuhi 100% dari penerimaan logistik tgl 29 November 2026. (Menu INFERENSI: Nasi Putih, Telur Bumbu Bali, Tempe Goreng, Tumis Kembang Kol &amp; Wortel, Kelengkeng — menu resmi 30 Nov belum terbit.)
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Box 1: Telur Semur (Batch 20) */}
+              {/* Box 1: Telur Bumbu Bali (Batch 21) */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-ink bg-ink/5 px-2 py-0.5 rounded">
-                    Protein Hewani (Telur Semur)
+                    Protein Hewani (Telur Bumbu Bali)
                   </span>
-                  <span className="text-xs font-mono text-slate-400">110 KG</span>
+                  <span className="text-xs font-mono text-slate-400">115 KG</span>
                 </div>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span className="text-slate-500">Telur Ayam:</span>
-                    <strong className="font-mono">110 KG</strong>
+                    <strong className="font-mono">115 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Kecap Manis / Gula Pasir:</span>
-                    <strong className="font-mono">4 L / 2 KG</strong>
+                    <span className="text-slate-500">Kecap / SC Tomat / SC Sambal:</span>
+                    <strong className="font-mono">3 L / 2 L / 2 L</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Kemiri / Ketumbar / Lada:</span>
-                    <strong className="font-mono">1 / 0.1 / 0.1 KG</strong>
+                    <span className="text-slate-500">Gula Jawa / Gula Pasir:</span>
+                    <strong className="font-mono">3 KG / 2 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Daun Salam:</span>
-                    <strong className="font-mono">30 LEMBAR</strong>
+                    <span className="text-slate-500">Kemiri / Daun Jeruk / Sereh:</span>
+                    <strong className="font-mono">0.5 / 0.1 KG / 20 BTG</strong>
                   </div>
                   <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
                     <span>Olahan Menu:</span>
-                    <span className="font-mono text-indigo-700">Telur Semur</span>
+                    <span className="font-mono text-indigo-700">Telur Bumbu Bali (Inf.)</span>
                   </div>
                   <div className="flex justify-between font-bold">
                     <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (27 Nov)</span>
+                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
                   </div>
                 </div>
               </div>
 
-              {/* Box 2: Tempe Goreng (Batch 20) */}
+              {/* Box 2: Tempe Goreng (Batch 21) */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
@@ -2833,7 +2847,7 @@ export default function StockMonitoringPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Bumbu:</span>
-                    <strong className="font-mono">Baput, Ketumbar, Garam, Royco</strong>
+                    <strong className="font-mono">Baput, Bamer, Royco</strong>
                   </div>
                   <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
                     <span>Target MBG Terpenuhi:</span>
@@ -2841,22 +2855,22 @@ export default function StockMonitoringPage() {
                   </div>
                   <div className="flex justify-between font-bold">
                     <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (27 Nov)</span>
+                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
                   </div>
                 </div>
               </div>
 
-              {/* Box 3: Tumis Pakcoy & Wortel (Batch 20) */}
+              {/* Box 3: Tumis Kembang Kol & Wortel (Batch 21) */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-green-800 bg-green-50 px-2 py-0.5 rounded">
-                    Sayur Mayur Segar (Pakcoy &amp; Wortel)
+                    Sayur Mayur Segar (Kembang Kol &amp; Wortel)
                   </span>
-                  <span className="text-xs font-mono text-slate-400">60 KG Keluar Masak</span>
+                  <span className="text-xs font-mono text-slate-400">72 KG Keluar Masak</span>
                 </div>
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Pakcoy:</span>
+                    <span className="text-slate-500">Kembang Kol:</span>
                     <strong className="font-mono">30 KG</strong>
                   </div>
                   <div className="flex justify-between">
@@ -2864,21 +2878,21 @@ export default function StockMonitoringPage() {
                     <strong className="font-mono">30 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Bawang Merah / Bawang Putih:</span>
-                    <strong className="font-mono">2 KG / 2 KG</strong>
+                    <span className="text-slate-500">Tomat Merah:</span>
+                    <strong className="font-mono">12 KG</strong>
                   </div>
                   <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
                     <span>Total Sayur MBG:</span>
-                    <span className="font-mono text-indigo-700">60 KG</span>
+                    <span className="font-mono text-indigo-700">72 KG</span>
                   </div>
                   <div className="flex justify-between font-bold">
                     <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (27 Nov)</span>
+                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
                   </div>
                 </div>
               </div>
 
-              {/* Box 4: Buah Segar Kelengkeng (Batch 20) */}
+              {/* Box 4: Buah Segar Kelengkeng (Batch 21) */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded">
@@ -2906,7 +2920,7 @@ export default function StockMonitoringPage() {
                 </div>
               </div>
 
-              {/* Box 5: Beras & Bumbu Kering (Batch 20) */}
+              {/* Box 5: Beras & Bumbu Kering (Batch 21) */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
@@ -2917,23 +2931,23 @@ export default function StockMonitoringPage() {
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span className="text-slate-500">Beras:</span>
-                    <strong className="font-mono">85 KG</strong>
+                    <strong className="font-mono">100 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Royco / Garam / Gula:</span>
-                    <strong className="font-mono">2 / 2 / 2 KG</strong>
+                    <span className="text-slate-500">Royco / Gula Pasir / Gula Jawa:</span>
+                    <strong className="font-mono">3 / 2 / 3 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Kecap Manis:</span>
-                    <strong className="font-mono">4 L</strong>
+                    <span className="text-slate-500">Kecap / SC Tomat / SC Sambal:</span>
+                    <strong className="font-mono">3 / 2 / 2 L</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Bamer / Baput / Kemiri:</span>
-                    <strong className="font-mono">2 / 2 / 1 KG</strong>
+                    <strong className="font-mono">4 / 3 / 0.5 KG</strong>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Ketumbar / Lada / Salam:</span>
-                    <strong className="font-mono">0.1 / 0.1 KG / 30 LBR</strong>
+                    <span className="text-slate-500">Daun Jeruk / Sereh:</span>
+                    <strong className="font-mono">0.1 KG / 20 BTG</strong>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Minyak Goreng:</span>
@@ -2941,7 +2955,7 @@ export default function StockMonitoringPage() {
                   </div>
                   <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
                     <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (27 Nov)</span>
+                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
                   </div>
                 </div>
               </div>
@@ -3379,13 +3393,13 @@ export default function StockMonitoringPage() {
                 <strong className="text-slate-900">{selectedItem.storageLocation}</strong>
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-line">
-                <span className="text-xs text-slate-500 font-bold block">Masuk (01-26 Nov 2026)</span>
+                <span className="text-xs text-slate-500 font-bold block">Masuk (01-29 Nov 2026)</span>
                 <strong className="text-emerald-700 text-sm font-mono font-bold">
                   {selectedItem.initialStock} {selectedItem.uom}
                 </strong>
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-line">
-                <span className="text-xs text-slate-500 font-bold block">Keluar Masak (02-27 Nov)</span>
+                <span className="text-xs text-slate-500 font-bold block">Keluar Masak (02-30 Nov)</span>
                 <strong className="text-indigo-700 text-sm font-mono font-bold">
                   {selectedItem.usedStock} {selectedItem.uom}
                 </strong>
@@ -3602,13 +3616,15 @@ export default function StockMonitoringPage() {
                 {/* Judul Dokumen Sesuai Pilihan */}
                 <div className="text-center space-y-1">
                   <h3 className="text-sm sm:text-base font-black uppercase underline tracking-wider text-slate-950">
-                    {/* Fallback Dinamis untuk Batch Baru (B21+) */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|20)_OUT$/) && reportItems.length > 0 && (
+                    {/* Fallback Dinamis untuk Batch Baru (B22+) */}
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
                       `BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (${formatTanggalUpper(reportItems[0].lastUsageDate)})`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|20)_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                       `BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (${formatTanggalUpper(reportItems[0].lastRestockDate)})`
                     )}
+                    {printReportType === 'B21_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (30 NOV 2026)'}
+                    {printReportType === 'B21_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (29 NOV 2026)'}
                     {printReportType === 'B20_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (27 NOV 2026)'}
                     {printReportType === 'B20_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (26 NOV 2026)'}
                     {printReportType === 'B19_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (26 NOV 2026)'}
@@ -3649,16 +3665,18 @@ export default function StockMonitoringPage() {
                     {printReportType === 'B2_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (02 NOV 2026)'}
                     {printReportType === 'B1_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (02 NOV 2026)'}
                     {printReportType === 'B1_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (01 NOV 2026)'}
-                    {printReportType === 'MUTASI' && 'BUKU REGISTER REKAPITULASI MUTASI BAHAN BAKU (01 - 27 NOV 2026)'}
+                    {printReportType === 'MUTASI' && 'BUKU REGISTER REKAPITULASI MUTASI BAHAN BAKU (01 - 30 NOV 2026)'}
                   </h3>
                   <p className="text-[10px] font-mono text-slate-600">
-                    {/* Fallback Dinamis Nomor Dokumen B21+ */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|20)_OUT$/) && reportItems.length > 0 && (
+                    {/* Fallback Dinamis Nomor Dokumen B22+ */}
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
                       `Nomor: BA-BOM/SPPG-SMG3/BGN/2026/${reportItems[0].lastUsageDate.replace(/-/g, '').slice(4)}`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|20)_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                       `Nomor: BA-LOG/SPPG-SMG3/BGN/2026/${reportItems[0].lastRestockDate.replace(/-/g, '').slice(4)}`
                     )}
+                    {printReportType === 'B21_OUT' && 'Nomor: BA-BOM/SPPG-SMG3/BGN/2026/1130'}
+                    {printReportType === 'B21_IN' && 'Nomor: BA-LOG/SPPG-SMG3/BGN/2026/1129'}
                     {printReportType === 'B20_OUT' && 'Nomor: BA-BOM/SPPG-SMG3/BGN/2026/1127'}
                     {printReportType === 'B20_IN' && 'Nomor: BA-LOG/SPPG-SMG3/BGN/2026/1126'}
                     {printReportType === 'B19_OUT' && 'Nomor: BA-BOM/SPPG-SMG3/BGN/2026/1126'}
@@ -3702,13 +3720,15 @@ export default function StockMonitoringPage() {
                     {printReportType === 'MUTASI' && 'Nomor: REG-MUTASI/SPPG-SMG3/BGN/2026/11'}
                   </p>
                   <p className="text-[11px] text-slate-700 font-bold">
-                    {/* Fallback Dinamis Tanggal Dokumen B21+ */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|20)_OUT$/) && reportItems.length > 0 && (
+                    {/* Fallback Dinamis Tanggal Dokumen B22+ */}
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
                       `Tanggal Pengolahan Masak: ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|20)_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                       `Tanggal Penerimaan: ${formatHariTanggalIndo(reportItems[0].lastRestockDate)}`
                     )}
+                    {printReportType === 'B21_OUT' && 'Tanggal Pengolahan Masak: Senin, 30 November 2026'}
+                    {printReportType === 'B21_IN' && 'Tanggal Penerimaan: Minggu, 29 November 2026'}
                     {printReportType === 'B20_OUT' && 'Tanggal Pengolahan Masak: Jumat, 27 November 2026'}
                     {printReportType === 'B20_IN' && 'Tanggal Penerimaan: Kamis, 26 November 2026'}
                     {printReportType === 'B19_OUT' && 'Tanggal Pengolahan Masak: Kamis, 26 November 2026'}
@@ -3749,19 +3769,23 @@ export default function StockMonitoringPage() {
                     {printReportType === 'B2_IN' && 'Tanggal Penerimaan: Senin, 02 November 2026'}
                     {printReportType === 'B1_OUT' && 'Tanggal Pengolahan Masak: Senin, 02 November 2026'}
                     {printReportType === 'B1_IN' && 'Tanggal Penerimaan: Minggu, 01 November 2026'}
-                    {printReportType === 'MUTASI' && 'Periode Mutasi: 01 s/d 27 November 2026'}
+                    {printReportType === 'MUTASI' && 'Periode Mutasi: 01 s/d 30 November 2026'}
                   </p>
                 </div>
 
                 {/* Narasi Resmi Sesuai Pilihan */}
                 <p className="text-[11px] leading-relaxed print:leading-snug text-justify text-slate-800">
-                  {/* Fallback Dinamis Narasi Dokumen B21+ */}
-                  {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|20)_OUT$/) && reportItems.length > 0 && (
+                  {/* Fallback Dinamis Narasi Dokumen B22+ */}
+                  {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
                     `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi pasokan dari ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
                   )}
-                  {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|20)_IN$/) && reportItems.length > 0 && (
+                  {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                     `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastRestockDate)}, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
                   )}
+                  {printReportType === 'B21_OUT' &&
+                    'Pada hari ini, Senin tanggal 30 November 2026, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch 21 dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi (Menu INFERENSI: Nasi Putih, Telur Bumbu Bali, Tempe Goreng, Tumis Kembang Kol & Wortel, Kelengkeng — menu resmi 30 Nov belum terbit) pasokan dari Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
+                  {printReportType === 'B21_IN' &&
+                    'Pada hari ini, Minggu tanggal 29 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 21 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'B20_OUT' &&
                     'Pada hari ini, Jumat tanggal 27 November 2026, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch 20 dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi (Menu: Nasi Putih, Telur Semur, Tempe Goreng, Tumis Pakcoy Wortel, Kelengkeng) pasokan dari Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'B20_IN' &&
@@ -3839,7 +3863,7 @@ export default function StockMonitoringPage() {
                   {printReportType === 'B1_IN' &&
                     'Pada hari ini, Minggu tanggal 01 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 1 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'MUTASI' &&
-                    'Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (1.553 Porsi s.d. 16 Nov; 1.541 Porsi mulai 17 Nov) periode 01 s/d 27 November 2026 pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:'}
+                    'Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (1.553 Porsi s.d. 16 Nov; 1.541 Porsi mulai 17 Nov) periode 01 s/d 30 November 2026 pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:'}
                 </p>
 
                 {/* Tabel Dokumen A4 */}
