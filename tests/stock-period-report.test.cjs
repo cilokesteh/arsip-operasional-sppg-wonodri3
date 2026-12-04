@@ -188,17 +188,24 @@ test('an ingredient received on different dates keeps its individual IN amounts 
   ]);
 });
 
-test('MONTH_IN December 2026 carries Batch 23 receiving detail', () => {
+test('MONTH_IN December 2026 carries Batch 23 and Batch 24 receiving detail', () => {
   const { getStockPeriodRange, buildDailyStockReports } = report();
   const range = getStockPeriodRange('MONTH_IN', '2026-12-01');
   assert.deepEqual(range, { start: '2026-12-01', end: '2026-12-31' });
   const days = buildDailyStockReports(items, movements, range, 'IN');
-  assert.equal(days.length, 1);
+  assert.equal(days.length, 2);
   assert.equal(days[0].date, '2026-12-01');
   assert.equal(days[0].rows.length, 17);
   assert.ok(days[0].rows.some(row => row.name === 'MINYAK GORENG' && row.qty === 54 && row.uom === 'L'));
   assert.ok(days[0].rows.some(row => row.name === 'IKAN DORRY GILING' && row.qty === 35 && row.uom === 'KG'));
   assert.equal(days[0].totals.find(total => total.uom === 'PCS').qty, 1600);
+  assert.equal(days[1].date, '2026-12-02');
+  assert.equal(days[1].rows.length, 24);
+  assert.ok(days[1].rows.some(row => row.name === 'BERAS' && row.qty === 100 && row.uom === 'KG'));
+  assert.ok(days[1].rows.some(row => row.name === 'SC TOMAT' && row.qty === 1 && row.uom === 'JERIGEN'));
+  assert.ok(days[1].rows.some(row => row.name === 'BAWANG MERAH GORENG' && row.qty === 1 && row.uom === 'KG'));
+  assert.equal(days[1].totals.find(total => total.uom === 'PAPAN').qty, 62);
+  assert.equal(days[1].totals.find(total => total.uom === 'PCS').qty, 1238);
 });
 
 test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and all signers', async () => {
