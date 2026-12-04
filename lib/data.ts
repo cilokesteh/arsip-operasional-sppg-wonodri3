@@ -123,9 +123,36 @@ export function getBeneficiariesForDate(dateStr?: string): BeneficiarySite[] {
 
 // Jumlah porsi produksi aktual. Master roster tetap utuh; ada penyesuaian produksi
 // 12 porsi mulai 17 Nov 2026, sehingga BA historis memakai 1.541, bukan 1.553.
+// Penyesuaian itu data real periode 17 Nov–3 Des 2026 (Posyandu 60 vs roster 72)
+// dan TIDAK BOLEH dihapus — keputusan Tuan 4 Des 2026. Sejak 4 Des 2026 kuota
+// Posyandu berubah jadi 57 di cloud override, sehingga potongan itu sudah
+// tercakup di override dan tidak lagi ditambahkan untuk tanggal 4 Des ke depan.
 export function getProductionPortionCount(dateStr?: string, overrides: Record<string, number> = {}): number {
-  const masterTotal = getEffectiveBeneficiariesForDate(dateStr, overrides).reduce((sum, site) => sum + site.masterCount, 0);
-  return masterTotal + (dateStr && dateStr >= PRODUCTION_PORTION_ADJUSTMENT_FROM ? PRODUCTION_PORTION_ADJUSTMENT : 0);
+  const pydOverride = overrides[POSYANDU_SITE_ID];
+  // Override Posyandu (kuota cloud) berlaku sejak 4 Des 2026, tanggal kuota
+  // berubah 60 -> 57. Untuk tanggal sebelumnya, override Posyandu diabaikan
+  // supaya BA historis tetap menampilkan data real saat itu (1.541).
+  const pydApplies = pydOverride !== undefined && (!dateStr || dateStr >= PRODUCTION_PORTION_ADJUSTMENT_UNTIL);
+  const effectiveOverrides = pydApplies
+    ? overrides
+    : Object.fromEntries(Object.entries(overrides).filter(([key]) => key !== POSYANDU_SITE_ID));
+  const masterTotal = getEffectiveBeneficiariesForDate(dateStr, effectiveOverrides).reduce((sum, site) => sum + site.masterCount, 0);
+  const inAdjustmentWindow = !!dateStr
+    && dateStr >= PRODUCTION_PORTION_ADJUSTMENT_FROM
+    && dateStr < PRODUCTION_PORTION_ADJUSTMENT_UNTIL;
+  return masterTotal + (inAdjustmentWindow ? PRODUCTION_PORTION_ADJUSTMENT : 0);
+}
+
+// Ringkasan jadwal porsi untuk tampilan (footer tabel & kop BA Mutasi).
+// Segmen mengikuti tanggal akhir periode yang ditampilkan: 1.553 s.d. 16 Nov,
+// 1.541 mulai 17 Nov, dan nilai kuota live mulai 4 Des bila periode mencapai tanggal itu.
+export function getPortionScheduleText(endDate: string, overrides: Record<string, number> = {}): string {
+  const parts = [`${getProductionPortionCount('2026-11-16').toLocaleString('id-ID')} s.d. 16 Nov`];
+  if (!endDate || endDate < PRODUCTION_PORTION_ADJUSTMENT_FROM) return parts.join('; ');
+  parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_FROM).toLocaleString('id-ID')} mulai 17 Nov`);
+  if (endDate < PRODUCTION_PORTION_ADJUSTMENT_UNTIL) return parts.join('; ');
+  parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_UNTIL, overrides).toLocaleString('id-ID')} mulai 4 Des`);
+  return parts.join('; ');
 }
 
 // ===== MASTER KUOTA — bisa diedit dari halaman Operator (Alur 4) =====
@@ -141,6 +168,11 @@ export const KUOTA_OVERRIDE_SINCE = '2026-10-19';
 // Ini adalah jumlah porsi yang benar-benar diproduksi, bukan perubahan roster penerima.
 export const PRODUCTION_PORTION_ADJUSTMENT_FROM = '2026-11-17';
 export const PRODUCTION_PORTION_ADJUSTMENT = -12;
+// Akhir jendela penyesuaian: 4 Des 2026 kuota Posyandu berubah 60 -> 57 di cloud
+// override, sehingga potongan −12 sudah tercakup di override sejak tanggal ini.
+// JANGAN hapus konstanta di atas — potongan itu riwayat real 17 Nov–3 Des 2026.
+export const PRODUCTION_PORTION_ADJUSTMENT_UNTIL = '2026-12-04';
+export const POSYANDU_SITE_ID = 'posyandu-erlangga';
 
 export function loadKuotaOverrides(): Record<string, number> {
   if (typeof window === 'undefined') return {};

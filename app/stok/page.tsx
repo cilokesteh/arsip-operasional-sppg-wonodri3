@@ -62,7 +62,7 @@ import {
   generateOpnameCSV,
 } from '@/lib/stock';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
-import { getEffectiveBeneficiariesForDate, getProductionPortionCount, loadKuotaOverrides, loadEffectiveKuotaOverrides } from '@/lib/data';
+import { getEffectiveBeneficiariesForDate, getPortionScheduleText, getProductionPortionCount, loadKuotaOverrides, loadEffectiveKuotaOverrides } from '@/lib/data';
 import { formatTanggalIndo, formatHariTanggalIndo, formatTanggalUpper } from '@/lib/dateUtils';
 import { fetchStockFromCloud } from '@/lib/cloudSync';
 import { buildDailyStockReports, getStockPeriodRange } from '@/lib/stock-period-report';
@@ -471,9 +471,9 @@ export default function StockMonitoringPage() {
   }, [stockItems, printReportType]);
 
   const reportSummary = useMemo(() => calculateStockSummary(reportItems), [reportItems]);
-  const reportPortions = getProductionPortionCount(reportItems[0]?.lastUsageDate);
+  const reportPortions = getProductionPortionCount(reportItems[0]?.lastUsageDate, kuotaOverrides);
   const reportPortionHeader = printReportType === 'MUTASI'
-    ? 'Porsi produksi periode: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov'
+    ? `Porsi produksi periode: ${getPortionScheduleText(batchMeta.latestMasakDate, kuotaOverrides)}`
     : printReportType.endsWith('_IN')
       ? `Master layanan: ${totalMasterKuota.toLocaleString('id-ID')} Porsi / Hari`
       : `Porsi: ${reportPortions.toLocaleString('id-ID')} / hari`;
@@ -484,8 +484,8 @@ export default function StockMonitoringPage() {
     return getStockPeriodRange(printReportType as StockPeriodType, periodStart);
   }, [isPeriodReport, periodStart, printReportType]);
   const dailyPeriodReports = useMemo(
-    () => periodRange ? buildDailyStockReports(stockItems, movements, periodRange, printReportType.endsWith('_IN') ? 'IN' : 'OUT') : [],
-    [periodRange, stockItems, movements, printReportType],
+    () => periodRange ? buildDailyStockReports(stockItems, movements, periodRange, printReportType.endsWith('_IN') ? 'IN' : 'OUT', kuotaOverrides) : [],
+    [periodRange, stockItems, movements, printReportType, kuotaOverrides],
   );
   // Isi otomatis tanggal awal saat mode rekap dipilih:
   // - WEEK_IN: Minggu (H-1) pekan berjalan (kadensi Sun-Thu)
@@ -2206,7 +2206,7 @@ export default function StockMonitoringPage() {
                   Menampilkan <strong>{filteredItems.length}</strong> bahan baku terdaftar
                 </div>
                 <div className="font-mono text-[13px] text-slate-500">
-                  Total Masuk ({batchMeta.inRange}): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak ({batchMeta.outRange}): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov)
+                  Total Masuk ({batchMeta.inRange}): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak ({batchMeta.outRange}): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: {getPortionScheduleText(batchMeta.latestMasakDate, kuotaOverrides)})
                 </div>
               </div>
             </div>
@@ -3435,7 +3435,7 @@ export default function StockMonitoringPage() {
                 </strong>
                 {selectedItem.usedStock > 0 ? (
                   <span className="text-xs text-emerald-600 font-bold block mt-0.5">
-                    ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate).toLocaleString('id-ID')} Porsi MBG tgl {formatTanggalIndo(selectedItem.lastUsageDate)}
+                    ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate, kuotaOverrides).toLocaleString('id-ID')} Porsi MBG tgl {formatTanggalIndo(selectedItem.lastUsageDate)}
                   </span>
                 ) : (
                   <span className="text-xs text-slate-500 font-bold block mt-0.5">

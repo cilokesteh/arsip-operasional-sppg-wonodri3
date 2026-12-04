@@ -221,3 +221,30 @@ test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and al
     } finally { rmSync(temp, { recursive: true, force: true }); }
   }
 });
+
+test('porsi mengikuti kuota live sejak 4 Des tanpa menghapus riwayat -12', () => {
+  const { getProductionPortionCount, getPortionScheduleText } = require('../lib/data.ts');
+  const overrides = { 'posyandu-erlangga': 57 };
+  // Riwayat tetap: 17 Nov-3 Des = 1.541, dengan atau tanpa override.
+  assert.equal(getProductionPortionCount('2026-11-17'), 1541);
+  assert.equal(getProductionPortionCount('2026-11-20', overrides), 1541);
+  assert.equal(getProductionPortionCount('2026-12-03', overrides), 1541);
+  // Hari ini ikut kuota live: 4 Des ke depan = 1.538, bukan 1.526 (dobel potong).
+  assert.equal(getProductionPortionCount('2026-12-04', overrides), 1538);
+  assert.equal(getProductionPortionCount('2026-12-04'), 1553);
+  assert.equal(getProductionPortionCount(undefined, overrides), 1538);
+  // Ringkasan jadwal: tanpa segmen 4 Des sebelum tanggal itu.
+  assert.equal(getPortionScheduleText('2026-12-03', overrides), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov');
+  assert.equal(getPortionScheduleText('2026-12-04', overrides), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des');
+  // Laporan harian tanggal 4 Des memakai porsi live + catatan dinamis.
+  const { getStockPeriodRange, buildDailyStockReports } = report();
+  const item = { ...items[0], usedStock: 5, initialStock: 5, lastUsageDate: '2026-12-04', notes: 'Pemakaian masak 1.553 Porsi MBG tgl 04 Des 2026' };
+  const event = { ...movements[0], itemId: item.id, itemName: item.name };
+  const days = buildDailyStockReports([item], [
+    { ...event, id: 'z', date: '2026-12-04', qty: 5, type: 'OUT', notes: 'Pemakaian masak 1.553 Porsi MBG tgl 04 Des 2026' },
+  ], getStockPeriodRange('WEEK_OUT', '2026-12-04'), 'OUT', overrides);
+  assert.equal(days.length, 1);
+  assert.equal(days[0].portions, 1538);
+  assert.ok(days[0].context.some(note => note.includes('1.538 Porsi')));
+  assert.ok(days[0].context.every(note => !note.includes('1.553 Porsi')));
+});
