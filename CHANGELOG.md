@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — daily period cooking documents
+- `Batch 23` (masuk 01 Des 2026 -> masak 02 Des 2026): 17 bahan, 34 mutasi, 433 item master. Nama bahan verbatim nota (`SC TIRAM`, `IKAN DORRY GILING`), satuan `L`/`KG`/`PCS`; menu 02 Des belum terbit sehingga catatan batch tanpa nama menu.
 - `Batch 22` (masuk 30 Nov 2026 -> masak 01 Des 2026): 17 bahan, 34 mutasi, 416 item master. Menu resmi 01 Des belum terbit sehingga catatan batch tidak menyebut menu.
 - `WEEK_OUT` and `MONTH_OUT` now show detailed BA-BOM outgoing cooking reports grouped by recorded usage date, one A4 page for each date.
 - Download each date as a separate PDF or batch-download all dated PDFs in a ZIP; printing all preview pages inserts page breaks. The period range counts actual cooking dates, excludes dates with no outgoing usage, and reports an empty period without exporting files.
