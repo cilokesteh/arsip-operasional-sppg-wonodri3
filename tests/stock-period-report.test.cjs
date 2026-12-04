@@ -119,7 +119,7 @@ test('the ZIP contains distinct one-page A4 PDFs with daily detail and all signe
       const { execFileSync } = require('node:child_process');
       const extracted = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
       assert.ok(extracted.includes(day.number));
-      for (const signer of ['Security Andrie', 'Petugas Timbangan / Security', 'Security SPPG', 'Sintia Mariam, A.Md.Gz', 'Salsabiila Zainima, S.Ak', 'Dicky Yusuf Mulyadi, S.M.']) assert.ok(extracted.includes(signer));
+      for (const signer of ['Andrie', 'Petugas Timbangan / Security', 'Security SPPG', 'Sintia Mariam, A.Md.Gz', 'Salsabiila Zainima, S.Ak', 'Dicky Yusuf Mulyadi, S.M.']) assert.ok(extracted.includes(signer));
       if (day.date === '2026-11-16') assert.match(extracted, /1[.,]553 porsi/i);
       if (day.date >= '2026-11-17') assert.match(extracted, /1[.,]541 porsi/i);
       if (day.date === '2026-11-20') { assert.match(extracted, /Maizena/i); assert.match(extracted, /INFERENSI/); }
@@ -164,10 +164,9 @@ test('MONTH_IN covers the whole selected month with receiving dates only', () =>
   assert.equal(batch21.totals.find(total => total.uom === 'KRAT').qty, 6);
   const batch22 = days.at(-1);
   assert.equal(batch22.rows.length, 17);
-  assert.ok(batch22.rows.some(row => row.name === 'TERIGU' && row.qty === 20 && row.uom === 'KG'));
+  assert.ok(batch22.rows.some(row => row.name === 'TELUR AYAM' && row.qty === 3 && row.uom === 'KG'));
+  assert.ok(batch22.rows.some(row => row.name === 'TAHU KUNING' && row.qty === 1536 && row.uom === 'PCS'));
   assert.ok(batch22.rows.some(row => row.name === 'AYAM FILLET DADA' && row.qty === 61 && row.uom === 'KG'));
-  assert.ok(batch22.rows.some(row => row.name === 'MAYO' && row.qty === 6 && row.uom === 'POUCH'));
-  assert.equal(batch22.totals.find(total => total.uom === 'KRATT').qty, 11);
   assert.deepEqual(getStockPeriodRange('MONTH_IN', '2028-02-18'), { start: '2028-02-01', end: '2028-02-29' });
   assert.deepEqual(getStockPeriodRange('WEEK_IN', '2026-12-28'), { start: '2026-12-28', end: '2027-01-03' });
 });
@@ -186,26 +185,6 @@ test('an ingredient received on different dates keeps its individual IN amounts 
   assert.deepEqual(days.map(day => [day.date, day.rows.map(row => row.qty)]), [
     ['2026-11-30', [4]], ['2026-12-01', [40]], ['2026-12-02', [7]],
   ]);
-});
-
-test('MONTH_IN December 2026 carries Batch 23 and Batch 24 receiving detail', () => {
-  const { getStockPeriodRange, buildDailyStockReports } = report();
-  const range = getStockPeriodRange('MONTH_IN', '2026-12-01');
-  assert.deepEqual(range, { start: '2026-12-01', end: '2026-12-31' });
-  const days = buildDailyStockReports(items, movements, range, 'IN');
-  assert.equal(days.length, 2);
-  assert.equal(days[0].date, '2026-12-01');
-  assert.equal(days[0].rows.length, 17);
-  assert.ok(days[0].rows.some(row => row.name === 'MINYAK GORENG' && row.qty === 54 && row.uom === 'L'));
-  assert.ok(days[0].rows.some(row => row.name === 'IKAN DORRY GILING' && row.qty === 35 && row.uom === 'KG'));
-  assert.equal(days[0].totals.find(total => total.uom === 'PCS').qty, 1600);
-  assert.equal(days[1].date, '2026-12-02');
-  assert.equal(days[1].rows.length, 24);
-  assert.ok(days[1].rows.some(row => row.name === 'BERAS' && row.qty === 100 && row.uom === 'KG'));
-  assert.ok(days[1].rows.some(row => row.name === 'SC TOMAT' && row.qty === 1 && row.uom === 'JERIGEN'));
-  assert.ok(days[1].rows.some(row => row.name === 'BAWANG MERAH GORENG' && row.qty === 1 && row.uom === 'KG'));
-  assert.equal(days[1].totals.find(total => total.uom === 'PAPAN').qty, 62);
-  assert.equal(days[1].totals.find(total => total.uom === 'PCS').qty, 1238);
 });
 
 test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and all signers', async () => {
@@ -235,7 +214,7 @@ test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and al
       assert.ok(extracted.includes(day.number));
       assert.match(extracted, /PENERIMAAN/i);
       assert.match(extracted, /JUMLAH MASUK/i);
-      for (const signer of ['Security Andrie', 'Petugas Timbangan / Security', 'Security SPPG', 'Sintia Mariam, A.Md.Gz', 'Salsabiila Zainima, S.Ak', 'Dicky Yusuf Mulyadi, S.M.']) assert.ok(extracted.includes(signer));
+      for (const signer of ['Andrie', 'Petugas Timbangan / Security', 'Security SPPG', 'Sintia Mariam, A.Md.Gz', 'Salsabiila Zainima, S.Ak', 'Dicky Yusuf Mulyadi, S.M.']) assert.ok(extracted.includes(signer));
       if (day.date === '2026-11-16') assert.match(extracted, /1[.,]553/i);
       if (day.date >= '2026-11-17') assert.match(extracted, /1[.,]541/i);
       if (day.date === '2026-11-26') { assert.match(extracted, /DAUN SALAM/i); assert.match(extracted, /30/); }

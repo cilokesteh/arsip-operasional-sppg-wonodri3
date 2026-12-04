@@ -186,8 +186,8 @@ export default function StockMonitoringPage() {
         return dateB.localeCompare(dateA);
       })
       .map(([batchName, items]) => {
-        const restockDate = items[0]?.lastRestockDate || '';
-        const usageDate = items[0]?.lastUsageDate || '';
+        const restockDate = items.reduce((a, it) => (!a || (it.lastRestockDate && it.lastRestockDate < a) ? it.lastRestockDate : a), '');
+        const usageDate = items.reduce((a, it) => (!a || (it.lastUsageDate && it.lastUsageDate > a) ? it.lastUsageDate : a), '');
         const numMatch = batchName.match(/\d+/);
         const batchNum = numMatch ? numMatch[0].replace(/^0+/, '') : batchName;
         return {
@@ -240,8 +240,24 @@ export default function StockMonitoringPage() {
       const p = d.split('-');
       return `${p[2]} ${monthsFull[parseInt(p[1], 10) - 1] || ''} ${p[0]}`;
     };
+    let latestBatchNum = 0;
+    let latestBatchCode = '';
+    codes.forEach((c) => {
+      const m = c.match(/\d+/);
+      const n = m ? parseInt(m[0], 10) : 0;
+      if (n > latestBatchNum) {
+        latestBatchNum = n;
+        latestBatchCode = c;
+      }
+    });
     return {
-      latestBatch: codes.size,
+      latestBatch: latestBatchNum,
+      batchCount: codes.size,
+      latestBatchCode,
+      latestMasakDate: maxOut,
+      firstMasukDate: minIn,
+      lastMasukDate: maxIn,
+      firstMasakDate: minOut,
       inRange: fmtRange(minIn, maxIn),
       outRange: fmtRange(minOut, maxOut),
       latestMasakLong: fmtLong(maxOut),
@@ -372,6 +388,10 @@ export default function StockMonitoringPage() {
 
   // Items untuk Dokumen Berita Acara A4
   const reportItems = useMemo(() => {
+    // Rekap Mutasi mencakup seluruh bahan (semua batch).
+    if (printReportType === 'MUTASI') {
+      return stockItems;
+    }
     if (printReportType === 'B21_OUT' || printReportType === 'B21_IN') {
       return stockItems.filter((i) => i.batch === '21-NOV');
     }
@@ -508,15 +528,15 @@ export default function StockMonitoringPage() {
   const [formAddMinAlert, setFormAddMinAlert] = useState<number>(5);
   const [formAddDailyUsage, setFormAddDailyUsage] = useState<number>(2);
   const [formAddSupplier, setFormAddSupplier] = useState<string>('Yayasan Berkat Makmur Sentosa');
-  const [formAddNotes, setFormAddNotes] = useState<string>('Penerimaan tgl 29 Nov 2026');
+  const [formAddNotes, setFormAddNotes] = useState<string>(`Penerimaan tgl ${formatTanggalIndo(isoLocal(new Date()))}`);
 
   // Form States for Restock
   const [formRestockItemId, setFormRestockItemId] = useState<string>('bhk-01');
-  const [formRestockDate, setFormRestockDate] = useState<string>('2026-11-29');
+  const [formRestockDate, setFormRestockDate] = useState<string>(isoLocal(new Date()));
   const [formRestockQty, setFormRestockQty] = useState<number>(20);
   const [formRestockVendor, setFormRestockVendor] = useState<string>('Yayasan Berkat Makmur Sentosa');
-  const [formRestockInvoice, setFormRestockInvoice] = useState<string>('GRN-20261129-01');
-  const [formRestockNotes, setFormRestockNotes] = useState<string>('Bahan baku masuk tgl 29 Nov 2026');
+  const [formRestockInvoice, setFormRestockInvoice] = useState<string>(`GRN-${isoLocal(new Date()).replace(/-/g, '')}-01`);
+  const [formRestockNotes, setFormRestockNotes] = useState<string>(`Bahan baku masuk tgl ${formatTanggalIndo(isoLocal(new Date()))}`);
 
   // Form States for Usage
   const [formUsageItemId, setFormUsageItemId] = useState<string>('bhk-01');
@@ -638,6 +658,11 @@ export default function StockMonitoringPage() {
 
   // Recalculate summary metrics
   const summary = useMemo(() => calculateStockSummary(stockItems), [stockItems]);
+  const usedKgPct = useMemo(() => {
+    const masuk = summary.totalKgMasuk || 0;
+    if (masuk <= 0) return 0;
+    return Math.min(100, Math.round((summary.totalKgKeluar / masuk) * 100));
+  }, [summary]);
 
   // Filtered & Sorted Stock Items for Inventory Tab
   const filteredItems = useMemo(() => {
@@ -696,6 +721,53 @@ export default function StockMonitoringPage() {
         return sortDirection === 'asc' ? (valA as number) - (valB as number) : (valB as number) - (valA as number);
       });
   }, [stockItems, selectedCategory, selectedLocation, selectedBatch, selectedStatus, searchQuery, sortBy, sortDirection]);
+
+  // Opsi filter tanggal mutasi — dibangun dari data (bukan daftar paten),
+  // agar tanggal Desember & batch baru muncul otomatis dengan hitungan benar.
+  const movementDateOptions = useMemo(() => {
+    const map = new Map<string, { type: 'IN' | 'OUT'; date: string; count: number }>();
+    for (const m of movements) {
+      if (m.type !== 'IN' && m.type !== 'OUT') continue;
+      const key = `${m.type}_${m.date}`;
+      const cur = map.get(key);
+      if (cur) cur.count += 1;
+      else map.set(key, { type: m.type, date: m.date, count: 1 });
+    }
+    return [...map.values()].sort((a, b) => b.date.localeCompare(a.date) || (a.type === 'OUT' ? -1 : 1));
+  }, [movements]);
+
+  // Nilai terpilih dropdown filter mutasi (cocok dengan opsi dinamis di atas).
+  const movementSelectValue = useMemo(() => {
+    if (movementFilterType === 'ALL' && !movementSearch) return 'ALL';
+    const v = `${movementFilterType}_${movementSearch}`;
+    return movementDateOptions.some((o) => `${o.type}_${o.date}` === v) ? v : 'ALL';
+  }, [movementFilterType, movementSearch, movementDateOptions]);
+
+  // Opsi filter batch inventaris — dibangun dari data (semua batch, bukan 21 paten).
+  const batchFilterOptions = useMemo(() => {
+    const map = new Map<string, { restock: string; usage: string; count: number }>();
+    for (const item of stockItems) {
+      if (!item.batch || item.batch === 'ALL') continue;
+      const cur = map.get(item.batch);
+      if (cur) {
+        cur.count += 1;
+        if (item.lastRestockDate && (!cur.restock || item.lastRestockDate < cur.restock)) cur.restock = item.lastRestockDate;
+        if (item.lastUsageDate && (!cur.usage || item.lastUsageDate > cur.usage)) cur.usage = item.lastUsageDate;
+      } else {
+        map.set(item.batch, { restock: item.lastRestockDate || '', usage: item.lastUsageDate || '', count: 1 });
+      }
+    }
+    return [...map.entries()]
+      .sort((a, b) => {
+        const na = parseInt(a[0].match(/\d+/)?.[0] || '0', 10);
+        const nb = parseInt(b[0].match(/\d+/)?.[0] || '0', 10);
+        return nb - na;
+      })
+      .map(([code, v]) => ({
+        code,
+        label: `Batch ${fmtDayShort(v.restock)} → Masak ${fmtDayShort(v.usage)} (${v.count})`,
+      }));
+  }, [stockItems]);
 
   // Filtered Movements for Log Tab
   const filteredMovements = useMemo(() => {
@@ -826,7 +898,7 @@ export default function StockMonitoringPage() {
 
     const newMovements: StockMovement[] = [];
     const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const nowDate = new Date().toISOString().slice(0, 10);
+    const nowDate = isoLocal(new Date());
 
     opnameSession.rows.forEach((r) => {
       const diff = Number((r.physicalQty - r.systemQty).toFixed(2));
@@ -883,8 +955,8 @@ export default function StockMonitoringPage() {
       }));
 
       const resetSession: OpnameSession = {
-        id: `OPN-${new Date().toISOString().slice(0, 10)}`,
-        date: new Date().toISOString().slice(0, 10),
+        id: `OPN-${isoLocal(new Date())}`,
+        date: isoLocal(new Date()),
         title: 'Audit Fisik Berkala Stok Bahan Baku SPPG Wonodri 3',
         checkerName: 'Security Andrie (Petugas Timbangan)',
         status: 'draft',
@@ -935,9 +1007,9 @@ export default function StockMonitoringPage() {
       minStockAlert: Number(formAddMinAlert) || 0,
       dailyUsageAvg: Number(formAddDailyUsage) || 0,
       supplierName: formAddSupplier || 'Yayasan Berkat Makmur Sentosa',
-      lastRestockDate: '2026-11-29',
-      lastUsageDate: '2026-11-30',
-      batch: '21-NOV',
+      lastRestockDate: isoLocal(new Date()),
+      lastUsageDate: '',
+      batch: batchMeta.latestBatchCode || `01-${['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'][new Date().getMonth()]}`,
       notes: formAddNotes || undefined,
     };
 
@@ -982,9 +1054,9 @@ export default function StockMonitoringPage() {
       setFormRestockItemId(stockItems[0]?.id || '');
       setFormRestockVendor(stockItems[0]?.supplierName || 'Yayasan Berkat Makmur Sentosa');
     }
-    setFormRestockDate('2026-11-29');
+    setFormRestockDate(isoLocal(new Date()));
     setFormRestockQty(20);
-    setFormRestockInvoice(`GRN-20261129-${Date.now().toString().slice(-4)}`);
+    setFormRestockInvoice(`GRN-${isoLocal(new Date()).replace(/-/g, '')}-${Date.now().toString().slice(-4)}`);
     setShowRestockModal(true);
   };
 
@@ -1000,6 +1072,7 @@ export default function StockMonitoringPage() {
       setFormUsageItemId(stockItems[0]?.id || '');
       setFormUsageQty(10);
     }
+    setFormUsageMenu(`Produksi Dapur MBG 1.541 Porsi (${batchMeta.latestMasakLong})`);
     setShowUsageModal(true);
   };
 
@@ -1044,7 +1117,7 @@ export default function StockMonitoringPage() {
           ...item,
           currentStock: Number((item.currentStock + qty).toFixed(2)),
           initialStock: Number((item.initialStock + qty).toFixed(2)),
-          lastRestockDate: formRestockDate || '2026-11-02',
+          lastRestockDate: formRestockDate || isoLocal(new Date()),
           supplierName: formRestockVendor || item.supplierName,
         };
       }
@@ -1053,7 +1126,7 @@ export default function StockMonitoringPage() {
 
     const newMovement: StockMovement = {
       id: `mov-${Date.now()}`,
-      date: formRestockDate || '2026-11-29',
+      date: formRestockDate || isoLocal(new Date()),
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       itemId: target.id,
       itemName: target.name,
@@ -1061,9 +1134,9 @@ export default function StockMonitoringPage() {
       qty: qty,
       uom: target.uom,
       balanceAfter: Number((target.currentStock + qty).toFixed(2)),
-      reference: formRestockInvoice || 'GRN-20261129-01',
+      reference: formRestockInvoice || `GRN-${isoLocal(new Date()).replace(/-/g, '')}-01`,
       loggedBy: 'Security Andrie (Petugas Timbangan)',
-      notes: formRestockNotes || 'Penerimaan bahan baku masuk tgl 29 Nov 2026',
+      notes: formRestockNotes || `Penerimaan bahan baku masuk tgl ${formatTanggalIndo(isoLocal(new Date()))}`,
     };
 
     const updatedMovements = [newMovement, ...movements];
@@ -1095,13 +1168,14 @@ export default function StockMonitoringPage() {
     }
 
     const newBalance = Number((target.currentStock - qty).toFixed(2));
+    const todayIso = isoLocal(new Date());
     const updatedItems = stockItems.map((item) => {
       if (item.id === formUsageItemId) {
         return {
           ...item,
           currentStock: newBalance,
           usedStock: Number((item.usedStock + qty).toFixed(2)),
-          lastUsageDate: '2026-11-30',
+          lastUsageDate: todayIso,
         };
       }
       return item;
@@ -1109,7 +1183,7 @@ export default function StockMonitoringPage() {
 
     const newMovement: StockMovement = {
       id: `mov-${Date.now()}`,
-      date: '2026-11-30',
+      date: todayIso,
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
       itemId: target.id,
       itemName: target.name,
@@ -1117,9 +1191,9 @@ export default function StockMonitoringPage() {
       qty: qty,
       uom: target.uom,
       balanceAfter: newBalance,
-      reference: formUsageMenu || `BOM-MSK-${batchMeta.latestMasakCompact}`,
+      reference: formUsageMenu || `BOM-MSK-${todayIso.replace(/-/g, '')}`,
       loggedBy: 'Seksi Pengolahan Dapur',
-      notes: formUsageNotes || `Pemakaian bahan masak MBG tgl ${batchMeta.latestMasakLong}`,
+      notes: formUsageNotes || `Pemakaian bahan masak MBG tgl ${formatTanggalIndo(todayIso)}`,
     };
 
     const updatedMovements = [newMovement, ...movements];
@@ -1133,8 +1207,10 @@ export default function StockMonitoringPage() {
     showToast(`🍳 Pemakaian dapur dicatat: -${qty} ${target.uom} ${target.name}`);
   };
 
-  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (dinamis mengikuti data terbaru)
-  const handleResetToBaseline = () => {
+  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (dinamis mengikuti data terbaru).
+  // Seed lokal hanya berisi Batch 1–21 — setelah reset, tarik ulang batch cloud
+  // (B22+) agar tidak hilang dari layar sampai reload berikutnya.
+  const handleResetToBaseline = async () => {
     if (window.confirm(`Muat ulang seluruh riwayat mutasi (Batch 1–${batchMeta.latestBatch}: ${batchMeta.inRange} — ${batchMeta.totalMutations} Mutasi)?`)) {
       setStockItems(DEFAULT_STOCK_ITEMS_ALL);
       setMovements(DEFAULT_STOCK_MOVEMENTS);
@@ -1144,6 +1220,20 @@ export default function StockMonitoringPage() {
       const newOpname = loadOpnameDraftFromStorage(DEFAULT_STOCK_ITEMS_ALL);
       setOpnameSession(newOpname);
       showToast(`📦 Seluruh riwayat mutasi Batch 1–${batchMeta.latestBatch} (${batchMeta.inRange}, ${batchMeta.totalMutations} transaksi) berhasil dimuat utuh.`);
+      try {
+        const cloud = await fetchStockFromCloud();
+        if (cloud && Array.isArray(cloud.items) && cloud.items.length > 0) {
+          const mergedItems = mergeStockWithCloudItems(DEFAULT_STOCK_ITEMS_ALL, cloud.items);
+          const mergedMovements = mergeMovementsWithCloudItems(DEFAULT_STOCK_MOVEMENTS, cloud.movements);
+          setStockItems(mergedItems);
+          setMovements(mergedMovements);
+          saveStockToStorage(mergedItems);
+          saveMovementsToStorage(mergedMovements);
+          setOpnameSession(loadOpnameDraftFromStorage(mergedItems));
+        }
+      } catch {
+        // Cloud gagal: data seed tetap dipakai.
+      }
     }
   };
 
@@ -1168,7 +1258,7 @@ export default function StockMonitoringPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `SPPG_Wonodri3_Stok_Batch1_21_01_29Nov2026.csv`);
+    link.setAttribute('download', `SPPG_Wonodri3_Stok_Batch1-${batchMeta.latestBatch}_${batchMeta.firstMasukDate.replace(/-/g, '')}-${batchMeta.lastMasukDate.replace(/-/g, '')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1181,7 +1271,7 @@ export default function StockMonitoringPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `SPPG_Wonodri3_Mutasi_01_02_Nov2026.csv`);
+    link.setAttribute('download', `SPPG_Wonodri3_Mutasi_${batchMeta.firstMasukDate.replace(/-/g, '')}-${batchMeta.latestMasakDate.replace(/-/g, '')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1195,7 +1285,7 @@ export default function StockMonitoringPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `SPPG_Wonodri3_Stock_Opname_02Nov2026.csv`);
+    link.setAttribute('download', `SPPG_Wonodri3_Stock_Opname_${opnameSession.date.replace(/-/g, '')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -1423,7 +1513,7 @@ export default function StockMonitoringPage() {
             <h1 className="page-title">Monitoring Stok &amp; Kuantitas Bahan Masak</h1>
             <div className="brand-rule" aria-hidden="true" />
             <p className="text-sm sm:text-sm text-slate-600 leading-relaxed">
-              Tercatat {batchMeta.latestBatch} siklus mutasi: <strong>Batch 1–{batchMeta.latestBatch}</strong> (Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange}) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
+              Tercatat {batchMeta.batchCount} siklus mutasi: <strong>Batch 1–{batchMeta.latestBatch}</strong> (Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange}) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
             </p>
           </div>
 
@@ -1457,7 +1547,7 @@ export default function StockMonitoringPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenPrintFor('B21_IN')}
+              onClick={() => handleOpenPrintFor(`B${batchMeta.latestBatch}_IN`)}
               className="py-3 px-1 rounded-xl text-[13px] font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Masuk"
             >
@@ -1466,7 +1556,7 @@ export default function StockMonitoringPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenPrintFor('B21_OUT')}
+              onClick={() => handleOpenPrintFor(`B${batchMeta.latestBatch}_OUT`)}
               className="py-3 px-1 rounded-xl text-[13px] font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Keluar Masak"
             >
@@ -1496,9 +1586,9 @@ export default function StockMonitoringPage() {
               <div className="text-2xl sm:text-3xl font-bold text-slate-900">
                 {summary.currentKgSisa} KG
               </div>
-              <span className="text-xs text-emerald-600 font-bold block">Habis Terpakai Masak 100%</span>
+              <span className="text-xs text-emerald-600 font-bold block">Habis Terpakai Masak {usedKgPct}%</span>
               <div className="h-2 rounded-full bg-emerald-100 overflow-hidden max-w-xs" aria-hidden="true">
-                <div className="h-full w-full bg-emerald-600 rounded-full" />
+                <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${usedKgPct}%` }} />
               </div>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
@@ -1799,37 +1889,11 @@ export default function StockMonitoringPage() {
                   className="flex-1 min-w-0 bg-slate-50 border border-line rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:border-blue-600 cursor-pointer truncate"
                 >
                   <option value="ALL">Semua Bahan ({stockItems.length})</option>
-                  {dynamicBatchGroups.map((g) => {
-                    const legacyList = ['01-NOV','02-NOV','03-NOV','04-NOV','05-NOV','06-NOV','07-NOV','08-NOV','09-NOV','10-NOV','11-NOV','12-NOV','13-NOV','14-NOV','15-NOV','16-NOV','17-NOV','18-NOV','19-NOV','20-NOV','21-NOV','ALL'];
-                    const bKey = stockItems.find((i) => !legacyList.includes(i.batch) && g.label.includes(i.batch.replace(/[^0-9]/g, '')))?.batch;
-                    if (!bKey) return null;
-                    return (
-                      <option key={bKey} value={bKey}>
-                        {g.label} ({stockItems.filter((i) => i.batch === bKey).length})
-                      </option>
-                    );
-                  })}
-                  <option value="21-NOV">Batch 29 Nov → Masak 30 Nov ({stockItems.filter(i => i.batch === '21-NOV').length})</option>
-                  <option value="20-NOV">Batch 26 Nov → Masak 27 Nov ({stockItems.filter(i => i.batch === '20-NOV').length})</option>
-                  <option value="19-NOV">Batch 25 Nov → Masak 26 Nov ({stockItems.filter(i => i.batch === '19-NOV').length})</option>
-                  <option value="18-NOV">Batch 24 Nov → Masak 25 Nov ({stockItems.filter(i => i.batch === '18-NOV').length})</option>
-                  <option value="17-NOV">Batch 23 Nov → Masak 24 Nov ({stockItems.filter(i => i.batch === '17-NOV').length})</option>
-                  <option value="16-NOV">Batch 22 Nov → Masak 23 Nov ({stockItems.filter(i => i.batch === '16-NOV').length})</option>
-                  <option value="15-NOV">Batch 19 Nov → Masak 20 Nov ({stockItems.filter(i => i.batch === '15-NOV').length})</option>
-                  <option value="14-NOV">Batch 18 Nov → Masak 19 Nov ({stockItems.filter(i => i.batch === '14-NOV').length})</option>
-                  <option value="13-NOV">Batch 17 Nov → Masak 18 Nov ({stockItems.filter(i => i.batch === '13-NOV').length})</option>
-                  <option value="12-NOV">Batch 16 Nov → Masak 17 Nov ({stockItems.filter(i => i.batch === '12-NOV').length})</option>
-                  <option value="11-NOV">Batch 15 Nov → Masak 16 Nov ({stockItems.filter(i => i.batch === '11-NOV').length})</option>
-                  <option value="10-NOV">Batch 12 Nov → Masak 13 Nov ({stockItems.filter(i => i.batch === '10-NOV').length})</option>
-                  <option value="09-NOV">Batch 11 Nov → Masak 12 Nov ({stockItems.filter(i => i.batch === '09-NOV').length})</option>
-                  <option value="08-NOV">Batch 10 Nov → Masak 11 Nov ({stockItems.filter(i => i.batch === '08-NOV').length})</option>
-                  <option value="07-NOV">Batch 09 Nov → Masak 10 Nov ({stockItems.filter(i => i.batch === '07-NOV').length})</option>
-                  <option value="06-NOV">Batch 08 Nov → Masak 09 Nov ({stockItems.filter(i => i.batch === '06-NOV').length})</option>
-                  <option value="05-NOV">Batch 05 Nov → Masak 06 Nov ({stockItems.filter(i => i.batch === '05-NOV').length})</option>
-                  <option value="04-NOV">Batch 04 Nov → Masak 05 Nov ({stockItems.filter(i => i.batch === '04-NOV').length})</option>
-                  <option value="03-NOV">Batch 03 Nov → Masak 04 Nov ({stockItems.filter(i => i.batch === '03-NOV').length})</option>
-                  <option value="02-NOV">Batch 02 Nov → Masak 03 Nov ({stockItems.filter(i => i.batch === '02-NOV').length})</option>
-                  <option value="01-NOV">Batch 01 Nov → Masak 02 Nov ({stockItems.filter(i => i.batch === '01-NOV').length})</option>
+                  {batchFilterOptions.map((o) => (
+                    <option key={o.code} value={o.code}>
+                      {o.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1935,7 +1999,7 @@ export default function StockMonitoringPage() {
                             </span>
                           </div>
                         </div>
-                        <div className="shrink-0">{getStatusBadge(status, daysLeft, `${item.lastUsageDate.slice(8, 10)} NOV`)}</div>
+                        <div className="shrink-0">{getStatusBadge(status, daysLeft, `{fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
@@ -2052,7 +2116,7 @@ export default function StockMonitoringPage() {
                                 <span className="font-mono text-xs font-bold text-ink bg-ink/5 px-1 rounded">
                                   {item.sku}
                                 </span>
-                                <span className="text-xs text-slate-400">Masuk: {item.lastRestockDate.slice(8, 10)} Nov &bull; Masak: {item.lastUsageDate.slice(8, 10)} Nov</span>
+                                <span className="text-xs text-slate-400">Masuk: {fmtDayShort(item.lastRestockDate)} &bull; Masak: {fmtDayShort(item.lastUsageDate)}</span>
                               </div>
                             </td>
 
@@ -2097,7 +2161,7 @@ export default function StockMonitoringPage() {
                             </td>
 
                             {/* Status */}
-                            <td className="py-3.5 px-3 text-center">{getStatusBadge(status, daysLeft, `${item.lastUsageDate.slice(8, 10)} NOV`)}</td>
+                            <td className="py-3.5 px-3 text-center">{getStatusBadge(status, daysLeft, `{fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</td>
 
                             {/* Aksi Cepat */}
                             <td className="py-3.5 px-4 text-center">
@@ -2522,7 +2586,7 @@ export default function StockMonitoringPage() {
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => handleOpenPrintFor('B21_IN')}
+                  onClick={() => handleOpenPrintFor(`B${batchMeta.latestBatch}_IN`)}
                   className="px-3 py-1.5 rounded-xl text-sm font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex items-center gap-1 cursor-pointer transition-colors"
                   title="Download Dokumen Berita Acara PDF Bahan Masuk"
                 >
@@ -2531,7 +2595,7 @@ export default function StockMonitoringPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleOpenPrintFor('B21_OUT')}
+                  onClick={() => handleOpenPrintFor(`B${batchMeta.latestBatch}_OUT`)}
                   className="px-3 py-1.5 rounded-xl text-sm font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex items-center gap-1 cursor-pointer transition-colors"
                   title="Download Dokumen Berita Acara PDF Bahan Keluar Masak"
                 >
@@ -2580,125 +2644,22 @@ export default function StockMonitoringPage() {
 
               <div className="flex items-center gap-2 flex-wrap">
                 <select
-                  value={
-                    movementFilterType === 'ALL' && !movementSearch ? 'ALL'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-30' ? 'OUT_1130'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-29' ? 'IN_1129'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-27' ? 'OUT_1127'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-26' ? 'IN_1126'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-26' ? 'OUT_1126'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-25' ? 'IN_1125'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-25' ? 'OUT_1125'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-24' ? 'IN_1124'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-24' ? 'OUT_1124'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-23' ? 'IN_1123'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-23' ? 'OUT_1123'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-22' ? 'IN_1122'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-20' ? 'OUT_1120'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-19' ? 'IN_1119'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-19' ? 'OUT_1119'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-18' ? 'IN_1118'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-18' ? 'OUT_1118'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-17' ? 'IN_1117'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-17' ? 'OUT_1117'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-16' ? 'IN_1116'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-16' ? 'OUT_1116'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-15' ? 'IN_1115'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-13' ? 'OUT_1113'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-12' ? 'IN_1112'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-12' ? 'OUT_1112'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-11' ? 'IN_1111'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-11' ? 'OUT_1111'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-10' ? 'IN_1110'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-10' ? 'OUT_1110'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-09' ? 'IN_1109'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-09' ? 'OUT_1109'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-08' ? 'IN_1108'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-03' ? 'OUT_1103'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-02' ? 'IN_1102'
-                    : movementFilterType === 'OUT' && movementSearch === '2026-11-02' ? 'OUT_1102'
-                    : movementFilterType === 'IN' && movementSearch === '2026-11-01' ? 'IN_1101'
-                    : 'ALL'
-                  }
+                  value={movementSelectValue}
                   onChange={(e) => {
                     const v = e.target.value;
-                    if (v === 'ALL') { setMovementFilterType('ALL'); setMovementSearch(''); }
-                    else if (v === 'OUT_1130') { setMovementFilterType('OUT'); setMovementSearch('2026-11-30'); }
-                    else if (v === 'IN_1129') { setMovementFilterType('IN'); setMovementSearch('2026-11-29'); }
-                    else if (v === 'OUT_1127') { setMovementFilterType('OUT'); setMovementSearch('2026-11-27'); }
-                    else if (v === 'IN_1126') { setMovementFilterType('IN'); setMovementSearch('2026-11-26'); }
-                    else if (v === 'OUT_1126') { setMovementFilterType('OUT'); setMovementSearch('2026-11-26'); }
-                    else if (v === 'IN_1125') { setMovementFilterType('IN'); setMovementSearch('2026-11-25'); }
-                    else if (v === 'OUT_1125') { setMovementFilterType('OUT'); setMovementSearch('2026-11-25'); }
-                    else if (v === 'IN_1124') { setMovementFilterType('IN'); setMovementSearch('2026-11-24'); }
-                    else if (v === 'OUT_1124') { setMovementFilterType('OUT'); setMovementSearch('2026-11-24'); }
-                    else if (v === 'IN_1123') { setMovementFilterType('IN'); setMovementSearch('2026-11-23'); }
-                    else if (v === 'OUT_1123') { setMovementFilterType('OUT'); setMovementSearch('2026-11-23'); }
-                    else if (v === 'IN_1122') { setMovementFilterType('IN'); setMovementSearch('2026-11-22'); }
-                    else if (v === 'OUT_1120') { setMovementFilterType('OUT'); setMovementSearch('2026-11-20'); }
-                    else if (v === 'IN_1119') { setMovementFilterType('IN'); setMovementSearch('2026-11-19'); }
-                    else if (v === 'OUT_1119') { setMovementFilterType('OUT'); setMovementSearch('2026-11-19'); }
-                    else if (v === 'IN_1118') { setMovementFilterType('IN'); setMovementSearch('2026-11-18'); }
-                    else if (v === 'OUT_1118') { setMovementFilterType('OUT'); setMovementSearch('2026-11-18'); }
-                    else if (v === 'IN_1117') { setMovementFilterType('IN'); setMovementSearch('2026-11-17'); }
-                    else if (v === 'OUT_1117') { setMovementFilterType('OUT'); setMovementSearch('2026-11-17'); }
-                    else if (v === 'IN_1116') { setMovementFilterType('IN'); setMovementSearch('2026-11-16'); }
-                    else if (v === 'OUT_1116') { setMovementFilterType('OUT'); setMovementSearch('2026-11-16'); }
-                    else if (v === 'IN_1115') { setMovementFilterType('IN'); setMovementSearch('2026-11-15'); }
-                    else if (v === 'OUT_1113') { setMovementFilterType('OUT'); setMovementSearch('2026-11-13'); }
-                    else if (v === 'IN_1112') { setMovementFilterType('IN'); setMovementSearch('2026-11-12'); }
-                    else if (v === 'OUT_1112') { setMovementFilterType('OUT'); setMovementSearch('2026-11-12'); }
-                    else if (v === 'IN_1111') { setMovementFilterType('IN'); setMovementSearch('2026-11-11'); }
-                    else if (v === 'OUT_1111') { setMovementFilterType('OUT'); setMovementSearch('2026-11-11'); }
-                    else if (v === 'IN_1110') { setMovementFilterType('IN'); setMovementSearch('2026-11-10'); }
-                    else if (v === 'OUT_1110') { setMovementFilterType('OUT'); setMovementSearch('2026-11-10'); }
-                    else if (v === 'IN_1109') { setMovementFilterType('IN'); setMovementSearch('2026-11-09'); }
-                    else if (v === 'OUT_1109') { setMovementFilterType('OUT'); setMovementSearch('2026-11-09'); }
-                    else if (v === 'IN_1108') { setMovementFilterType('IN'); setMovementSearch('2026-11-08'); }
-                    else if (v === 'OUT_1103') { setMovementFilterType('OUT'); setMovementSearch('2026-11-03'); }
-                    else if (v === 'IN_1102') { setMovementFilterType('IN'); setMovementSearch('2026-11-02'); }
-                    else if (v === 'OUT_1102') { setMovementFilterType('OUT'); setMovementSearch('2026-11-02'); }
-                    else if (v === 'IN_1101') { setMovementFilterType('IN'); setMovementSearch('2026-11-01'); }
+                    if (v === 'ALL') { setMovementFilterType('ALL'); setMovementSearch(''); return; }
+                    const [t, d] = v.split('_');
+                    setMovementFilterType(t as 'IN' | 'OUT');
+                    setMovementSearch(d);
                   }}
                   className="flex-1 min-w-0 bg-slate-50 border border-line rounded-xl px-3 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:border-blue-600 cursor-pointer"
                 >
                   <option value="ALL">Semua Mutasi ({movements.length})</option>
-                  <option value="OUT_1130">- Masak 30 Nov (19)</option>
-                  <option value="IN_1129">+ Masuk 29 Nov (19)</option>
-                  <option value="OUT_1127">- Masak 27 Nov (17)</option>
-                  <option value="IN_1126">+ Masuk 26 Nov (17)</option>
-                  <option value="OUT_1126">- Masak 26 Nov (28)</option>
-                  <option value="IN_1125">+ Masuk 25 Nov (28)</option>
-                  <option value="OUT_1125">- Masak 25 Nov (21)</option>
-                  <option value="IN_1124">+ Masuk 24 Nov (21)</option>
-                  <option value="OUT_1124">- Masak 24 Nov (22)</option>
-                  <option value="IN_1123">+ Masuk 23 Nov (22)</option>
-                  <option value="OUT_1123">- Masak 23 Nov (20)</option>
-                  <option value="IN_1122">+ Masuk 22 Nov (20)</option>
-                  <option value="OUT_1120">- Masak 20 Nov (18)</option>
-                  <option value="IN_1119">+ Masuk 19 Nov (18)</option>
-                  <option value="OUT_1119">- Masak 19 Nov (18)</option>
-                  <option value="IN_1118">+ Masuk 18 Nov (18)</option>
-                  <option value="OUT_1118">- Masak 18 Nov (21)</option>
-                  <option value="IN_1117">+ Masuk 17 Nov (21)</option>
-                  <option value="OUT_1117">- Masak 17 Nov (18)</option>
-                  <option value="IN_1116">+ Masuk 16 Nov (18)</option>
-                  <option value="OUT_1116">- Masak 16 Nov (16)</option>
-                  <option value="IN_1115">+ Masuk 15 Nov (16)</option>
-                  <option value="OUT_1113">- Masak 13 Nov (22)</option>
-                  <option value="IN_1112">+ Masuk 12 Nov (22)</option>
-                  <option value="OUT_1112">- Masak 12 Nov (19)</option>
-                  <option value="IN_1111">+ Masuk 11 Nov (19)</option>
-                  <option value="OUT_1111">- Masak 11 Nov (18)</option>
-                  <option value="IN_1110">+ Masuk 10 Nov (18)</option>
-                  <option value="OUT_1110">- Masak 10 Nov (15)</option>
-                  <option value="IN_1109">+ Masuk 09 Nov (15)</option>
-                  <option value="OUT_1109">- Masak 09 Nov (14)</option>
-                  <option value="IN_1108">+ Masuk 08 Nov (14)</option>
-                  <option value="OUT_1103">- Masak 03 Nov (17)</option>
-                  <option value="IN_1102">+ Masuk 02 Nov (17)</option>
-                  <option value="OUT_1102">- Masak 02 Nov (16)</option>
-                  <option value="IN_1101">+ Masuk 01 Nov (16)</option>
+                  {movementDateOptions.map((o) => (
+                    <option key={`${o.type}_${o.date}`} value={`${o.type}_${o.date}`}>
+                      {o.type === 'OUT' ? `- Masak ${fmtDayShort(o.date)} (${o.count})` : `+ Masuk ${fmtDayShort(o.date)} (${o.count})`}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -2722,12 +2683,12 @@ export default function StockMonitoringPage() {
                       <div>
                         {m.type === 'IN' && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            + MASUK (02 NOV)
+                            + MASUK ({fmtDayShort(m.date).toUpperCase()})
                           </span>
                         )}
                         {m.type === 'OUT' && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            - KELUAR MASAK (03 NOV)
+                            - KELUAR MASAK ({fmtDayShort(m.date).toUpperCase()})
                           </span>
                         )}
                         {m.type === 'ADJUST' && (
@@ -2793,12 +2754,12 @@ export default function StockMonitoringPage() {
                           <td className="py-3 px-3">
                             {m.type === 'IN' && (
                               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                + MASUK (02 NOV)
+                                + MASUK ({fmtDayShort(m.date).toUpperCase()})
                               </span>
                             )}
                             {m.type === 'OUT' && (
                               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                                - KELUAR MASAK (03 NOV)
+                                - KELUAR MASAK ({fmtDayShort(m.date).toUpperCase()})
                               </span>
                             )}
                             {m.type === 'ADJUST' && (
@@ -3472,9 +3433,15 @@ export default function StockMonitoringPage() {
                 <strong className="text-slate-900 text-base font-mono font-bold">
                   {selectedItem.currentStock} {selectedItem.uom}
                 </strong>
-                <span className="text-xs text-emerald-600 font-bold block mt-0.5">
-                  ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate).toLocaleString('id-ID')} Porsi MBG tgl {selectedItem.lastUsageDate.slice(8, 10)} Nov 2026
-                </span>
+                {selectedItem.usedStock > 0 ? (
+                  <span className="text-xs text-emerald-600 font-bold block mt-0.5">
+                    ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate).toLocaleString('id-ID')} Porsi MBG tgl {formatTanggalIndo(selectedItem.lastUsageDate)}
+                  </span>
+                ) : (
+                  <span className="text-xs text-slate-500 font-bold block mt-0.5">
+                    Belum dimasak — stok masih utuh
+                  </span>
+                )}
               </div>
             </div>
 
@@ -3728,7 +3695,7 @@ export default function StockMonitoringPage() {
                     {printReportType === 'B2_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (02 NOV 2026)'}
                     {printReportType === 'B1_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (02 NOV 2026)'}
                     {printReportType === 'B1_IN' && 'BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (01 NOV 2026)'}
-                    {printReportType === 'MUTASI' && 'BUKU REGISTER REKAPITULASI MUTASI BAHAN BAKU (01 - 30 NOV 2026)'}
+                    {printReportType === 'MUTASI' && `BUKU REGISTER REKAPITULASI MUTASI BAHAN BAKU (${batchMeta.firstMasukFull.toUpperCase()} - ${batchMeta.latestMasakFull.toUpperCase()})`}
                   </h3>
                   <p className="text-[10px] font-mono text-slate-600">
                     {/* Fallback Dinamis Nomor Dokumen B22+ */}
@@ -3780,7 +3747,7 @@ export default function StockMonitoringPage() {
                     {printReportType === 'B2_IN' && 'Nomor: BA-LOG/SPPG-SMG3/BGN/2026/1102'}
                     {printReportType === 'B1_OUT' && 'Nomor: BA-BOM/SPPG-SMG3/BGN/2026/1102'}
                     {printReportType === 'B1_IN' && 'Nomor: BA-LOG/SPPG-SMG3/BGN/2026/1101'}
-                    {printReportType === 'MUTASI' && 'Nomor: REG-MUTASI/SPPG-SMG3/BGN/2026/11'}
+                    {printReportType === 'MUTASI' && `Nomor: REG-MUTASI/SPPG-SMG3/BGN/${batchMeta.year}/${batchMeta.latestMasakCompact.slice(4, 6)}`}
                   </p>
                   <p className="text-[11px] text-slate-700 font-bold">
                     {/* Fallback Dinamis Tanggal Dokumen B22+ */}
@@ -3840,7 +3807,7 @@ export default function StockMonitoringPage() {
                 <p className="text-[11px] leading-relaxed print:leading-snug text-justify text-slate-800">
                   {/* Fallback Dinamis Narasi Dokumen B22+ */}
                   {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
-                    `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi pasokan dari ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
+                    `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak ${reportPortions.toLocaleString('id-ID')} Porsi pasokan dari ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
                   )}
                   {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                     `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastRestockDate)}, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
@@ -3869,6 +3836,10 @@ export default function StockMonitoringPage() {
                     'Pada hari ini, Senin tanggal 23 November 2026, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch 16 dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi (Menu INFERENSI: Nasi Putih, Ayam Goreng Tepung, Tahu Goreng, Tumis Kol & Wortel, Kurma — menu resmi 23 Nov belum terbit) pasokan dari Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'B16_IN' &&
                     'Pada hari ini, Minggu tanggal 22 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 16 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
+                  {printReportType === 'B15_OUT' &&
+                    'Pada hari ini, Jumat tanggal 20 November 2026, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch 15 dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi (Menu: Nasi Putih, Butter Milk Chicken, Tempe Goreng, Tumis Kol & Brokoli, Kurma) pasokan dari Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
+                  {printReportType === 'B15_IN' &&
+                    'Pada hari ini, Kamis tanggal 19 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 15 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'B14_OUT' &&
                     'Pada hari ini, Kamis tanggal 19 November 2026, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch 14 dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak 1.541 Porsi (Menu: Telur Bumbu Kecap Manis, Tahu Goreng, Tumis Buncis Wortel & Tomat, Buah Anggur) pasokan dari Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'B14_IN' &&
@@ -4005,7 +3976,7 @@ export default function StockMonitoringPage() {
                               {reportSummary.totalKgKeluar} KG
                             </td>
                             <td className="p-2 print:p-1 border-r border-slate-400 text-right font-mono text-xs text-slate-900">
-                              0 KG
+                              {reportSummary.currentKgSisa} KG
                             </td>
                           </>
                         ) : (
@@ -4017,7 +3988,7 @@ export default function StockMonitoringPage() {
                           colSpan={printReportType === 'MUTASI' ? 2 : 3}
                           className="p-2 print:p-1 text-left font-mono text-[10px] text-slate-700"
                         >
-                          + {reportSummary.totalQtyNonKgMasuk} Unit Satuan Lain (L/Pouch/Btl/Papan/Krat/PCS)
+                          + {printReportType === 'MUTASI' ? `${reportSummary.totalQtyNonKgMasuk} Masuk / ${reportSummary.totalQtyNonKgKeluar} Masak` : printReportType.includes('IN') ? reportSummary.totalQtyNonKgMasuk : reportSummary.totalQtyNonKgKeluar} Unit Satuan Lain (L/Pouch/Btl/Papan/Krat/PCS)
                         </td>
                       </tr>
                     </tfoot>

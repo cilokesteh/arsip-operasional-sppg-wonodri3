@@ -158,7 +158,7 @@ export default function ArsipPage() {
 
   // Modal Cetak SPJ
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
-  const [printDateTarget, setPrintDateTarget] = useState<string>('2026-10-21');
+  const [printDateTarget, setPrintDateTarget] = useState<string>('');
   const [isSalaryUnlocked, setIsSalaryUnlocked] = useState<boolean>(false);
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
   const [inputPin, setInputPin] = useState<string>('');

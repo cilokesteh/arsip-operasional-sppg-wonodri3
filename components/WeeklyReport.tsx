@@ -205,7 +205,7 @@ export default function WeeklyReport({
           <div className="p-3 sm:p-0 rounded-lg bg-slate-50 sm:bg-transparent border sm:border-0 border-slate-200">
             <p className="font-bold text-slate-500 text-[11px] sm:text-xs uppercase tracking-wider">Penanggung Jawab Ops</p>
             <div className="h-12 sm:h-16" />
-            <p className="font-black text-slate-900 underline text-xs sm:text-sm">Hakim</p>
+            <p className="font-black text-slate-900 underline text-xs sm:text-sm">Arief Rahman Hakim</p>
             <p className="text-[10px] text-slate-500 font-medium">Aslap SPPG Wonodri 3</p>
           </div>
         </div>

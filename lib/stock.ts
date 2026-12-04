@@ -2346,9 +2346,11 @@ export function createInitialOpnameRows(items: StockItem[]): OpnameRow[] {
 }
 
 export function loadOpnameDraftFromStorage(items: StockItem[]): OpnameSession {
+  const nowLocal = new Date();
+  const todayLocal = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
   const defaultSession: OpnameSession = {
-    id: `OPN-${new Date().toISOString().slice(0, 10)}`,
-    date: new Date().toISOString().slice(0, 10),
+    id: `OPN-${todayLocal}`,
+    date: todayLocal,
     title: 'Audit Fisik Berkala Stok Bahan Baku SPPG Wonodri 3',
     checkerName: 'Security Andrie (Petugas Timbangan)',
     status: 'draft',
