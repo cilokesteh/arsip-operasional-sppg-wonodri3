@@ -200,6 +200,60 @@ export default function StockMonitoringPage() {
       });
   }, [stockItems]);
 
+  // Dinamis: label Batch & rentang tanggal mengikuti data terbaru (anti-basi).
+  // latestBatch = jumlah kode batch berbeda (1..N); rentang dari tanggal masuk/masak item.
+  const batchMeta = useMemo(() => {
+    const codes = new Set<string>();
+    let minIn = '';
+    let maxIn = '';
+    let minOut = '';
+    let maxOut = '';
+    for (const item of stockItems) {
+      if (item.batch && item.batch !== 'ALL') codes.add(item.batch);
+      if (item.lastRestockDate) {
+        if (!minIn || item.lastRestockDate < minIn) minIn = item.lastRestockDate;
+        if (!maxIn || item.lastRestockDate > maxIn) maxIn = item.lastRestockDate;
+      }
+      if (item.lastUsageDate) {
+        if (!minOut || item.lastUsageDate < minOut) minOut = item.lastUsageDate;
+        if (!maxOut || item.lastUsageDate > maxOut) maxOut = item.lastUsageDate;
+      }
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const fmtRange = (a: string, b: string) => {
+      if (!a || !b) return '';
+      const pa = a.split('-');
+      const pb = b.split('-');
+      if (a === b) return `${pa[2]} ${months[parseInt(pa[1], 10) - 1] || ''} ${pa[0]}`;
+      if (pa[1] === pb[1] && pa[0] === pb[0]) return `${pa[2]}–${pb[2]} ${months[parseInt(pa[1], 10) - 1] || ''}`;
+      if (pa[0] === pb[0]) return `${pa[2]} ${months[parseInt(pa[1], 10) - 1] || ''}–${pb[2]} ${months[parseInt(pb[1], 10) - 1] || ''}`;
+      return `${pa[2]} ${months[parseInt(pa[1], 10) - 1] || ''} ${pa[0]}–${pb[2]} ${months[parseInt(pb[1], 10) - 1] || ''} ${pb[0]}`;
+    };
+    const fmtLong = (d: string) => {
+      if (!d) return '';
+      const p = d.split('-');
+      return `${p[2]} ${months[parseInt(p[1], 10) - 1] || ''} ${p[0]}`;
+    };
+    const monthsFull = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const fmtFull = (d: string) => {
+      if (!d) return '';
+      const p = d.split('-');
+      return `${p[2]} ${monthsFull[parseInt(p[1], 10) - 1] || ''} ${p[0]}`;
+    };
+    return {
+      latestBatch: codes.size,
+      inRange: fmtRange(minIn, maxIn),
+      outRange: fmtRange(minOut, maxOut),
+      latestMasakLong: fmtLong(maxOut),
+      latestMasakShort: fmtDayShort(maxOut),
+      latestMasakCompact: maxOut ? maxOut.split('-').join('') : '',
+      firstMasukFull: fmtFull(minIn),
+      latestMasakFull: fmtFull(maxOut),
+      totalMutations: movements.length,
+      year: maxIn ? maxIn.split('-')[0] : '',
+    };
+  }, [stockItems, movements]);
+
   const PRINT_REPORT_GROUPS: {
     label: string;
     options: { value: string; icon: string; title: string; count: number }[];
@@ -296,7 +350,7 @@ export default function StockMonitoringPage() {
       { value: 'B1_IN', icon: '📥', title: 'Masuk 01 Nov', count: 16 },
     ] },
     { label: 'Rekap', options: [
-      { value: 'MUTASI', icon: '📊', title: 'Rekap Mutasi', count: 798 },
+      { value: 'MUTASI', icon: '📊', title: 'Rekap Mutasi', count: batchMeta.totalMutations },
     ] },
   ];
   const currentPrintOption = PRINT_REPORT_GROUPS.flatMap((g) => g.options).find((o) => o.value === printReportType) ?? PRINT_REPORT_GROUPS[0].options[0];
@@ -467,7 +521,7 @@ export default function StockMonitoringPage() {
   // Form States for Usage
   const [formUsageItemId, setFormUsageItemId] = useState<string>('bhk-01');
   const [formUsageQty, setFormUsageQty] = useState<number>(10);
-  const [formUsageMenu, setFormUsageMenu] = useState<string>('Produksi Dapur MBG 1.541 Porsi (30 Nov 2026)');
+  const [formUsageMenu, setFormUsageMenu] = useState<string>(`Produksi Dapur MBG 1.541 Porsi (${batchMeta.latestMasakLong})`);
   const [formUsageNotes, setFormUsageNotes] = useState<string>('Dikeluarkan penuh untuk pengolahan masak dapur');
 
   // Feedback Notification Toast
@@ -1063,9 +1117,9 @@ export default function StockMonitoringPage() {
       qty: qty,
       uom: target.uom,
       balanceAfter: newBalance,
-      reference: formUsageMenu || 'BOM-MSK-20261130',
+      reference: formUsageMenu || `BOM-MSK-${batchMeta.latestMasakCompact}`,
       loggedBy: 'Seksi Pengolahan Dapur',
-      notes: formUsageNotes || 'Pemakaian bahan masak MBG tgl 30 Nov 2026',
+      notes: formUsageNotes || `Pemakaian bahan masak MBG tgl ${batchMeta.latestMasakLong}`,
     };
 
     const updatedMovements = [newMovement, ...movements];
@@ -1079,9 +1133,9 @@ export default function StockMonitoringPage() {
     showToast(`🍳 Pemakaian dapur dicatat: -${qty} ${target.uom} ${target.name}`);
   };
 
-  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (Batch 1-21 - 798 Mutasi)
+  // Reset to Baseline: Seluruh Siklus Mutasi Penuh (dinamis mengikuti data terbaru)
   const handleResetToBaseline = () => {
-    if (window.confirm('Muat ulang seluruh riwayat mutasi (Batch 1–21: 01–29 Nov — 798 Mutasi)?')) {
+    if (window.confirm(`Muat ulang seluruh riwayat mutasi (Batch 1–${batchMeta.latestBatch}: ${batchMeta.inRange} — ${batchMeta.totalMutations} Mutasi)?`)) {
       setStockItems(DEFAULT_STOCK_ITEMS_ALL);
       setMovements(DEFAULT_STOCK_MOVEMENTS);
       saveStockToStorage(DEFAULT_STOCK_ITEMS_ALL);
@@ -1089,7 +1143,7 @@ export default function StockMonitoringPage() {
       clearOpnameDraftFromStorage();
       const newOpname = loadOpnameDraftFromStorage(DEFAULT_STOCK_ITEMS_ALL);
       setOpnameSession(newOpname);
-      showToast('📦 Seluruh riwayat mutasi Batch 1–21 (01–29 Nov, 798 transaksi) berhasil dimuat utuh.');
+      showToast(`📦 Seluruh riwayat mutasi Batch 1–${batchMeta.latestBatch} (${batchMeta.inRange}, ${batchMeta.totalMutations} transaksi) berhasil dimuat utuh.`);
     }
   };
 
@@ -1362,14 +1416,14 @@ export default function StockMonitoringPage() {
         <div className="px-1 space-y-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="eyebrow">Selesai Dimasak (30 Nov 2026)</span>
+              <span className="eyebrow">Selesai Dimasak ({batchMeta.latestMasakLong})</span>
               <span className="text-sm text-slate-400">•</span>
               <span className="text-sm text-slate-500 font-medium">BGN TA 2026 — SPPG Wonodri 3 Kota Semarang</span>
             </div>
             <h1 className="page-title">Monitoring Stok &amp; Kuantitas Bahan Masak</h1>
             <div className="brand-rule" aria-hidden="true" />
             <p className="text-sm sm:text-sm text-slate-600 leading-relaxed">
-              Tercatat 21 siklus mutasi: <strong>Batch 1–21</strong> (Masuk 01–29 Nov &bull; Masak 02–30 Nov) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
+              Tercatat {batchMeta.latestBatch} siklus mutasi: <strong>Batch 1–{batchMeta.latestBatch}</strong> (Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange}) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
             </p>
           </div>
 
@@ -1461,18 +1515,18 @@ export default function StockMonitoringPage() {
             <div className="space-y-0.5 min-w-0">
               <span className="text-[11px] font-bold text-slate-500 block">Total Bahan Baku</span>
               <div className="text-lg sm:text-xl font-bold text-slate-900">{summary.totalItems} Item</div>
-              <span className="text-[11px] text-slate-500 font-medium block">Batch 1–21 (01–29 Nov 2026)</span>
+              <span className="text-[11px] text-slate-500 font-medium block">Batch 1–{batchMeta.latestBatch} ({batchMeta.inRange} {batchMeta.year})</span>
             </div>
           </div>
 
-          {/* Card 2: Total Muatan Masuk (01-29 Nov) */}
+          {/* Card 2: Total Muatan Masuk */}
           <div
             onClick={() => {
               setActiveMainTab('movements');
               setMovementFilterType('IN');
             }}
             className="bg-white rounded-xl border border-line p-3 flex flex-col items-start gap-2 cursor-pointer hover:border-emerald-300 transition-colors"
-            title="Klik untuk lihat mutasi masuk 01-29 Nov"
+            title={`Klik untuk lihat mutasi masuk ${batchMeta.inRange}`}
           >
             <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
               <Scale className="w-5 h-5 text-emerald-600" />
@@ -1482,18 +1536,18 @@ export default function StockMonitoringPage() {
               <div className="text-lg sm:text-xl font-bold text-emerald-700">
                 {summary.totalKgMasuk} KG
               </div>
-              <span className="text-[11px] text-emerald-600 font-medium block">01–29 Nov &bull; +{summary.totalQtyNonKgMasuk} Unit &bull; Buka Mutasi &rarr;</span>
+              <span className="text-[11px] text-emerald-600 font-medium block">{batchMeta.inRange} &bull; +{summary.totalQtyNonKgMasuk} Unit &bull; Buka Mutasi &rarr;</span>
             </div>
           </div>
 
-          {/* Card 3: Keluar Masak (02-30 Nov) */}
+          {/* Card 3: Keluar Masak */}
           <div
             onClick={() => {
               setActiveMainTab('movements');
               setMovementFilterType('OUT');
             }}
             className="bg-white rounded-xl border border-line p-3 flex flex-col items-start gap-2 cursor-pointer hover:border-indigo-300 transition-colors"
-            title="Klik untuk lihat mutasi keluar masak 02-30 Nov"
+            title={`Klik untuk lihat mutasi keluar masak ${batchMeta.outRange}`}
           >
             <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
               <ChefHat className="w-5 h-5 text-indigo-600" />
@@ -1646,7 +1700,7 @@ export default function StockMonitoringPage() {
                 type="button"
                 onClick={handleResetToBaseline}
                 className="text-slate-500 hover:text-slate-800 p-2 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
-                title="Muat Ulang 399 Bahan Batch 1–21 (01–29 Nov, 798 Mutasi)"
+                title={`Muat Ulang ${summary.totalItems} Bahan Batch 1–${batchMeta.latestBatch} (${batchMeta.inRange}, ${batchMeta.totalMutations} Mutasi)`}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -1845,7 +1899,7 @@ export default function StockMonitoringPage() {
                       className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm border border-slate-300 flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Muat 399 Bahan (Batch 1–21)</span>
+                      <span>Muat {summary.totalItems} Bahan (Batch 1–{batchMeta.latestBatch})</span>
                     </button>
                   </div>
                 </div>
@@ -1978,7 +2032,7 @@ export default function StockMonitoringPage() {
                               className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border border-slate-300 cursor-pointer flex items-center gap-1.5"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              <span>Muat 399 Bahan (Batch 1–21)</span>
+                              <span>Muat {summary.totalItems} Bahan (Batch 1–{batchMeta.latestBatch})</span>
                             </button>
                           </div>
                         </td>
@@ -2088,7 +2142,7 @@ export default function StockMonitoringPage() {
                   Menampilkan <strong>{filteredItems.length}</strong> bahan baku terdaftar
                 </div>
                 <div className="font-mono text-[13px] text-slate-500">
-                  Total Masuk (01-29 Nov): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak (02-30 Nov): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov)
+                  Total Masuk ({batchMeta.inRange}): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak ({batchMeta.outRange}): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov)
                 </div>
               </div>
             </div>
@@ -2109,7 +2163,7 @@ export default function StockMonitoringPage() {
                     <span className="text-sm font-mono text-slate-500">{opnameSession.id}</span>
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                    Stock Opname Timbangan Fisik Dapur (Paska Masak 30 Nov)
+                    Stock Opname Timbangan Fisik Dapur (Paska Masak {batchMeta.latestMasakShort})
                   </h3>
                   <p className="text-sm text-slate-500">
                     Petugas: <strong>{opnameSession.checkerName}</strong> &bull; Tanggal: <strong>{opnameSession.date}</strong>
@@ -2462,7 +2516,7 @@ export default function StockMonitoringPage() {
               <div className="space-y-1">
                 <h3 className="text-sm font-bold text-slate-900">Buku Register Mutasi Stok (Audit Trail)</h3>
                 <p className="text-sm text-slate-500">
-                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 1–21: Masuk 01–29 Nov &bull; Masak 02–30 Nov 2026).
+                  Daftar transaksi barang masuk dan keluar masak dapur (Siklus Batch 1–{batchMeta.latestBatch}: Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange} {batchMeta.year}).
                 </p>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -3402,13 +3456,13 @@ export default function StockMonitoringPage() {
                 <strong className="text-slate-900">{selectedItem.storageLocation}</strong>
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-line">
-                <span className="text-xs text-slate-500 font-bold block">Masuk (01-29 Nov 2026)</span>
+                <span className="text-xs text-slate-500 font-bold block">Masuk ({batchMeta.inRange} {batchMeta.year})</span>
                 <strong className="text-emerald-700 text-sm font-mono font-bold">
                   {selectedItem.initialStock} {selectedItem.uom}
                 </strong>
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-line">
-                <span className="text-xs text-slate-500 font-bold block">Keluar Masak (02-30 Nov)</span>
+                <span className="text-xs text-slate-500 font-bold block">Keluar Masak ({batchMeta.outRange})</span>
                 <strong className="text-indigo-700 text-sm font-mono font-bold">
                   {selectedItem.usedStock} {selectedItem.uom}
                 </strong>
@@ -3778,7 +3832,7 @@ export default function StockMonitoringPage() {
                     {printReportType === 'B2_IN' && 'Tanggal Penerimaan: Senin, 02 November 2026'}
                     {printReportType === 'B1_OUT' && 'Tanggal Pengolahan Masak: Senin, 02 November 2026'}
                     {printReportType === 'B1_IN' && 'Tanggal Penerimaan: Minggu, 01 November 2026'}
-                    {printReportType === 'MUTASI' && 'Periode Mutasi: 01 s/d 30 November 2026'}
+                    {printReportType === 'MUTASI' && `Periode Mutasi: ${batchMeta.firstMasukFull} s/d ${batchMeta.latestMasakFull}`}
                   </p>
                 </div>
 
@@ -3872,7 +3926,7 @@ export default function StockMonitoringPage() {
                   {printReportType === 'B1_IN' &&
                     'Pada hari ini, Minggu tanggal 01 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 1 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'MUTASI' &&
-                    'Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (1.553 Porsi s.d. 16 Nov; 1.541 Porsi mulai 17 Nov) periode 01 s/d 30 November 2026 pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:'}
+                    `Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (1.553 Porsi s.d. 16 Nov; 1.541 Porsi mulai 17 Nov) periode ${batchMeta.firstMasukFull} s/d ${batchMeta.latestMasakFull} pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:`}
                 </p>
 
                 {/* Tabel Dokumen A4 */}
