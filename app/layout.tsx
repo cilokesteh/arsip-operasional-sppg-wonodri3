@@ -2,18 +2,13 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 
-const lexend = localFont({
-  src: './fonts/lexend-latin.woff2',
-  variable: '--font-lexend',
+/* Rebrand total (Des 2026): satu keluarga font, Plus Jakarta Sans —
+   dirancang di Indonesia, untuk program Indonesia. */
+const plusJakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  variable: '--font-plus-jakarta',
   display: 'swap',
   weight: '400 800',
-});
-
-const sourceSans = localFont({
-  src: './fonts/source-sans-3-latin.woff2',
-  variable: '--font-source-sans',
-  display: 'swap',
-  weight: '400 700',
 });
 
 export const metadata: Metadata = {
@@ -36,8 +31,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`${lexend.variable} ${sourceSans.variable}`}>
-      <body className="min-h-screen bg-paper text-ink antialiased selection:bg-gold selection:text-white font-sans">
+    <html lang="id" className={plusJakarta.variable}>
+      <body className="min-h-screen bg-paper text-ink antialiased selection:bg-brand selection:text-white font-sans">
         {children}
       </body>
     </html>

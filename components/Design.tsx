@@ -21,11 +21,11 @@ type PageHeaderProps = {
 
 export function PageHeader({ eyebrow, title, subtitle, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-      <div className="space-y-2 max-w-2xl">
+    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="space-y-1.5 max-w-2xl">
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="page-title">{title}</h1>
-        <div className="gold-rule" aria-hidden="true" />
+        <div className="brand-rule" aria-hidden="true" />
         {subtitle && <p className="page-subtitle">{subtitle}</p>}
       </div>
       {actions && <div className="shrink-0">{actions}</div>}
@@ -39,12 +39,12 @@ type StatProps = {
   unit?: string;
 };
 
-/** Satu angka statistik polos, dengan pemisah tipis antar angka. */
+/** Satu angka statistik sebagai kartu sendiri, bukan deret bersekat. */
 export function Stat({ label, value, unit }: StatProps) {
   return (
-    <div className="px-4 first:pl-0 last:pr-0 min-w-0">
-      <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
-      <dd className="stat-value text-xl mt-0.5">
+    <div className="bg-white rounded-2xl border border-line p-3 min-w-0 flex-1">
+      <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
+      <dd className="stat-value text-xl sm:text-2xl mt-1">
         {value}
         {unit && <span className="ml-1.5 text-sm font-semibold text-slate-500">{unit}</span>}
       </dd>
@@ -53,7 +53,7 @@ export function Stat({ label, value, unit }: StatProps) {
 }
 
 export function StatRow({ children }: { children: React.ReactNode }) {
-  return <dl className="flex divide-x divide-line shrink-0">{children}</dl>;
+  return <dl className="flex gap-2.5 shrink-0">{children}</dl>;
 }
 
 type EmptyStateProps = {
@@ -84,7 +84,7 @@ export function SectionTitle({ eyebrow, title, description }: SectionTitleProps)
   return (
     <div className="space-y-1">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight">{title}</h2>
+      <h2 className="font-heading text-lg sm:text-xl font-bold tracking-tight leading-snug">{title}</h2>
       {description && <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">{description}</p>}
     </div>
   );

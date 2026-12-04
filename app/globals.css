@@ -1,25 +1,30 @@
 @import "tailwindcss";
 
-/* Warna mengikuti logo BGN: biru tua, emas, hijau daun. */
+/* REBRAND TOTAL (Des 2026): identitas baru — emerald segar sebagai warna
+   utama, teks hijau-hitam, permukaan sage muda. Navy–emas lama ditinggalkan;
+   emas hanya tersisa sebagai aksen tipis (garis footer). */
 @theme {
-  --color-ink: #10223f;
-  --color-ink-soft: #1c3763;
-  --color-paper: #f7f7f5;
-  --color-line: #e3e6e1;
-  --color-muted: #5d6673;
+  --color-ink: #14261f;
+  --color-ink-soft: #1e3a2e;
+  --color-brand: #0c6b4e;
+  --color-brand-deep: #095239;
+  --color-brand-soft: #e2efe8;
+  --color-paper: #f2f6f1;
+  --color-line: #dce5dc;
+  --color-muted: #5a6b61;
   --color-surface: #ffffff;
-  --color-leaf: #2b7a4b;
-  --color-leaf-soft: #e4f1e8;
+  --color-leaf: #0c6b4e;
+  --color-leaf-soft: #e2efe8;
   --color-gold: #b6821a;
   --color-gold-soft: #f7ecd2;
   --color-gold-ink: #7a5600;
-  --color-tray: #e3e8ea;
+  --color-tray: #e7eee7;
 }
 
 @layer base {
   :root {
-    --font-heading: var(--font-lexend), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-body: var(--font-source-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-heading: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-body: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   body {
@@ -27,7 +32,7 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -38,7 +43,7 @@
 
   /* Fokus keyboard yang selalu terlihat */
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -49,31 +54,30 @@
   }
 }
 
-/* Panel: sudut membulat + bayangan sangat halus agar tidak kaku.
-   Fase 3: radius sedikit lebih besar, bayangan lebih lembut, dan
-   permukaan putih yang sama dipakai di semua halaman. */
+/* Panel: sudut membulat lembut + bayangan sangat halus.
+   Rebrand: radius 20px yang lebih segar, garis sage, bayangan hijau samar. */
 .panel {
   background-color: #ffffff;
   border: 1px solid var(--color-line);
   border-radius: 1.25rem;
-  box-shadow: 0 1px 3px rgb(16 34 63 / 0.05);
+  box-shadow: 0 1px 2px rgb(20 38 31 / 0.05);
 }
 
 .app-card {
   background-color: #ffffff;
   border: 1px solid var(--color-line);
   border-radius: 1.25rem;
-  box-shadow: 0 1px 3px rgb(16 34 63 / 0.05);
+  box-shadow: 0 1px 2px rgb(20 38 31 / 0.05);
 }
 
 /* ---------- Fase 3: sistem desain bersama ---------- */
 /* Label kecil di atas judul halaman: satu aksen, bukan banyak badge. */
 .eyebrow {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-gold-ink);
+  color: var(--color-brand);
 }
 
 /* Judul halaman: satu ukuran, satu bobot, satu jarak antar huruf. */
@@ -81,18 +85,19 @@
   font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.12;
-  font-size: 1.65rem;
+  line-height: 1.15;
+  font-size: 1.6rem;
   color: var(--color-ink);
 }
 @media (min-width: 640px) {
   .page-title {
-    font-size: 2.25rem;
+    font-size: 2.1rem;
   }
 }
 
 .page-subtitle {
   color: var(--color-muted);
+  font-size: 0.9375rem;
   line-height: 1.65;
   max-width: 42rem;
 }
@@ -111,10 +116,10 @@
   background-color: #ffffff;
   border: 1px solid var(--color-line);
   border-radius: 1.25rem;
-  box-shadow: 0 1px 3px rgb(16 34 63 / 0.05);
+  box-shadow: 0 1px 2px rgb(20 38 31 / 0.05);
 }
 
-/* Tombol: satu aksi utama (ink), sisanya sekunder (putih) atau hantu. */
+/* Tombol: satu aksi utama (emerald), sisanya sekunder (putih) atau hantu. */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -123,14 +128,16 @@
   min-height: 2.75rem;
   padding: 0 1.25rem;
   border-radius: 0.75rem;
-  background-color: var(--color-ink);
+  background-color: var(--color-brand);
   color: #ffffff;
   font-size: 0.875rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(12 107 78 / 0.3);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 .btn-primary:hover {
-  background-color: var(--color-ink-soft);
+  background-color: var(--color-brand-deep);
+  box-shadow: 0 2px 6px rgb(12 107 78 / 0.3);
 }
 .btn-primary:disabled {
   opacity: 0.4;
@@ -150,10 +157,11 @@
   color: var(--color-ink);
   font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .btn-secondary:hover {
-  background-color: rgb(16 34 63 / 0.04);
+  background-color: var(--color-brand-soft);
+  border-color: #c3d6c9;
 }
 
 /* Kolom isian formulir: satu gaya di semua halaman operator. */
@@ -162,15 +170,15 @@
   background-color: #ffffff;
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
-  padding: 0.65rem 0.9rem;
+  padding: 0.7rem 0.9rem;
   font-size: 0.9375rem;
   color: var(--color-ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .field:focus {
   outline: none;
-  border-color: var(--color-gold);
-  box-shadow: 0 0 0 3px rgb(182 130 26 / 0.15);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(12 107 78 / 0.15);
 }
 .field-label {
   display: block;
@@ -180,12 +188,12 @@
   color: var(--color-ink);
 }
 
-/* Garis emas tipis di bawah judul: aksen, bukan dekorasi besar. */
-.gold-rule {
+/* Garis aksen tipis di bawah judul: emerald, bukan dekorasi besar. */
+.brand-rule {
   width: 2.5rem;
   height: 3px;
   border-radius: 999px;
-  background-color: var(--color-gold);
+  background-color: var(--color-brand);
 }
 
 /* Ruang aman di bawah untuk tab navigasi mobile */

@@ -26,12 +26,12 @@ export const NAV_ITEMS: NavItem[] = [
 
 /**
  * Footer resmi bersama untuk halaman publik (Portal & Arsip).
- * Memakai warna ink sebagai penutup halaman agar identitas portal
- * terasa utuh: header terang, isi di atas paper, footer ink.
+ * Rebrand: emerald pekat sebagai penutup halaman, garis emas tipis di atas
+ * sebagai satu-satunya sisa aksen emas identitas lama.
  */
 export function SiteFooter() {
   return (
-    <footer className="no-print bg-ink text-white mt-auto border-t-2 border-gold">
+    <footer className="no-print bg-[#0a3d2e] text-white mt-auto border-t-2 border-gold">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
         <div className="grid gap-8 sm:grid-cols-3">
           <div>
@@ -95,7 +95,7 @@ function useIsActive() {
 export function TopNav() {
   const isActive = useIsActive();
   return (
-    <nav aria-label="Menu utama" className="no-print hidden md:flex items-center gap-1 bg-white border border-line rounded-full p-1 shadow-[0_1px_2px_rgb(16_34_63/0.04)]">
+    <nav aria-label="Menu utama" className="no-print hidden md:flex items-center gap-1 bg-white border border-line rounded-full p-1 shadow-[0_1px_3px_rgb(20_38_31/0.06)]">
       {NAV_ITEMS.map((item) => {
         const active = isActive(item);
         return (
@@ -107,8 +107,8 @@ export function TopNav() {
             title={item.locked ? 'Khusus operator (perlu PIN)' : undefined}
             className={`inline-flex items-center gap-2 px-3.5 min-h-9 rounded-full text-sm transition-colors ${
               active
-                ? 'bg-ink text-white font-semibold shadow-sm'
-                : 'text-slate-600 hover:text-ink hover:bg-ink/5 font-medium'
+                ? 'bg-brand text-white font-semibold shadow-sm'
+                : 'text-slate-600 hover:text-ink hover:bg-brand/5 font-medium'
             }`}
           >
             <item.icon className="w-4 h-4" aria-hidden="true" />
@@ -142,13 +142,13 @@ export function BottomTabs() {
                 aria-current={active ? 'page' : undefined}
                 aria-label={item.locked ? `${item.label} (khusus operator, perlu PIN)` : undefined}
                 title={item.locked ? 'Khusus operator (perlu PIN)' : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-14 text-xs ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-14 pt-1.5 text-xs ${
                   active
-                    ? 'text-ink font-semibold'
+                    ? 'text-brand font-semibold'
                     : 'text-slate-500 font-medium'
                 }`}
               >
-                {active && <span className="absolute top-1.5 w-1.5 h-1.5 rounded-full bg-gold" aria-hidden="true" />}
+                {active && <span className="absolute top-1 w-4 h-1 rounded-full bg-brand" aria-hidden="true" />}
                 <item.icon className="w-5 h-5" aria-hidden="true" />
                 <span className="inline-flex items-center gap-1">
                   {item.label}

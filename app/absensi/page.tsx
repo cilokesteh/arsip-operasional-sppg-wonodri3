@@ -124,7 +124,7 @@ export default function AbsensiPage() {
                     placeholder="•••••"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 text-base text-center tracking-widest font-mono text-ink bg-white border border-line rounded-xl focus:ring-2 focus:ring-gold focus:border-gold focus:outline-none transition-all placeholder:text-slate-400"
+                    className="w-full pl-10 pr-4 py-3 text-base text-center tracking-widest font-mono text-ink bg-white border border-line rounded-[0.625rem] focus:ring-2 focus:ring-brand/20 focus:border-brand focus:outline-none transition-all placeholder:text-slate-400"
                     required
                     autoFocus
                   />
@@ -142,7 +142,7 @@ export default function AbsensiPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || !pinInput.trim()}
-                className="w-full py-3 rounded-xl text-sm font-bold text-white bg-ink hover:bg-ink-soft active:bg-ink disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 rounded-[0.625rem] text-sm font-bold text-white bg-ink hover:bg-ink-soft active:bg-ink disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Verifikasi & Buka Presensi</span>

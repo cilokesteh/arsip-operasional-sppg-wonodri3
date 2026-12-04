@@ -1258,7 +1258,7 @@ export default function StockMonitoringPage() {
                     placeholder="•••••"
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 text-base text-center tracking-widest font-mono text-ink bg-white border border-line rounded-xl focus:ring-2 focus:ring-gold focus:border-gold focus:outline-none transition-all placeholder:text-slate-400"
+                    className="w-full pl-10 pr-4 py-3 text-base text-center tracking-widest font-mono text-ink bg-white border border-line rounded-[0.625rem] focus:ring-2 focus:ring-brand/20 focus:border-brand focus:outline-none transition-all placeholder:text-slate-400"
                     required
                     autoFocus
                   />
@@ -1276,7 +1276,7 @@ export default function StockMonitoringPage() {
               <button
                 type="submit"
                 disabled={isSubmittingPin || !pinInput.trim()}
-                className="w-full py-3 rounded-xl text-sm font-bold text-white bg-ink hover:bg-ink-soft active:bg-ink disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 rounded-[0.625rem] text-sm font-bold text-white bg-ink hover:bg-ink-soft active:bg-ink disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Verifikasi & Buka Data Stok</span>
@@ -1310,14 +1310,14 @@ export default function StockMonitoringPage() {
     <div className="min-h-screen bg-paper print:bg-white text-ink flex flex-col w-full overflow-x-hidden has-bottom-tabs">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 right-5 z-50 bg-ink text-white text-sm sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-2xl border border-line flex items-center gap-2 animate-bounce">
+        <div className="fixed bottom-20 right-5 z-50 bg-brand text-white text-sm sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-2xl border border-line flex items-center gap-2 animate-bounce">
           <Info className="w-4 h-4 text-gold shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* ============ HEADER ============ */}
-      <header className="bg-paper/90 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
+      <header className="bg-white/95 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="SPPG Wonodri 3, beranda">
             <Image src="/logo.png" alt="" width={32} height={32} className="object-contain shrink-0" priority />
@@ -1338,7 +1338,7 @@ export default function StockMonitoringPage() {
               type="button"
               onClick={() => setShowPrintModal(true)}
               aria-label="Cetak Berita Acara"
-              className="inline-flex items-center gap-2 px-3 min-h-10 rounded-lg text-sm font-semibold text-white bg-ink hover:bg-ink-soft cursor-pointer"
+              className="btn-primary px-3 min-h-10"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">Cetak Berita Acara</span>
@@ -1359,7 +1359,7 @@ export default function StockMonitoringPage() {
       {/* ============ MAIN CONTENT ============ */}
       <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-8 flex-1 space-y-5 sm:space-y-6 print:hidden">
         {/* Banner Header Halaman */}
-        <div className="px-1 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="px-1 space-y-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="eyebrow">Selesai Dimasak (30 Nov 2026)</span>
@@ -1367,80 +1367,101 @@ export default function StockMonitoringPage() {
               <span className="text-sm text-slate-500 font-medium">BGN TA 2026 — SPPG Wonodri 3 Kota Semarang</span>
             </div>
             <h1 className="page-title">Monitoring Stok &amp; Kuantitas Bahan Masak</h1>
-            <div className="gold-rule" aria-hidden="true" />
+            <div className="brand-rule" aria-hidden="true" />
             <p className="text-sm sm:text-sm text-slate-600 leading-relaxed">
               Tercatat 21 siklus mutasi: <strong>Batch 1–21</strong> (Masuk 01–29 Nov &bull; Masak 02–30 Nov) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
             </p>
           </div>
 
-          {/* Quick Actions in Banner */}
-          <div className="grid grid-cols-2 lg:flex lg:items-center gap-2 w-full md:w-auto shrink-0">
+          {/* Aksi Cepat — grid ikon */}
+          <div className="bg-white rounded-2xl border border-line p-3 sm:p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 px-1 pb-2">Aksi Cepat</p>
+            <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => handleOpenAddItem()}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-white bg-ink hover:bg-ink-soft flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-white bg-brand hover:bg-brand-deep flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              <PlusCircle className="w-4 h-4 shrink-0" />
+              <PlusCircle className="w-5 h-5 shrink-0" />
               <span>+ Bahan Baru</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenRestock()}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              <PlusCircle className="w-4 h-4 shrink-0" />
+              <PlusCircle className="w-5 h-5 shrink-0" />
               <span>+ Catat Masuk</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenUsage()}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              <MinusCircle className="w-4 h-4 shrink-0" />
+              <MinusCircle className="w-5 h-5 shrink-0" />
               <span>- Catat Masak</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenPrintFor('B21_IN')}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Masuk"
             >
-              <FileDown className="w-4 h-4 text-emerald-700 shrink-0" />
+              <FileDown className="w-5 h-5 text-emerald-700 shrink-0" />
               <span>PDF Bahan Masuk</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenPrintFor('B21_OUT')}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               title="Download Dokumen PDF Bahan Keluar Masak"
             >
-              <FileDown className="w-4 h-4 text-indigo-700 shrink-0" />
+              <FileDown className="w-5 h-5 text-indigo-700 shrink-0" />
               <span>PDF Bahan Masak</span>
             </button>
             <button
               type="button"
               onClick={handleSyncFromCloud}
               disabled={isSyncingCloud}
-              className="px-3 py-2 rounded-xl text-sm font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+              className="py-3 px-1 rounded-xl text-[13px] font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-300 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
               title="Tarik pembaruan batch dari Cloudflare KV / Google Sheet"
             >
-              <RefreshCw className={`w-4 h-4 text-sky-700 shrink-0 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-5 h-5 text-sky-700 shrink-0 ${isSyncingCloud ? 'animate-spin' : ''}`} />
               <span>{isSyncingCloud ? 'Syncing...' : 'Sync Cloud'}</span>
             </button>
+            </div>
           </div>
         </div>
 
         {/* ============ 4 METRICS KPI CARDS (KUANTITAS FISIK MURNI) ============ */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {/* Card 1: Total Item Bahan */}
-          <div className="bg-white rounded-xl border border-line p-4 flex items-center justify-between">
-            <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Total Bahan Baku</span>
-              <div className="text-xl sm:text-2xl font-bold text-slate-900">{summary.totalItems} Item</div>
-              <span className="text-xs text-slate-500 font-medium">Batch 1–21 (01–29 Nov 2026)</span>
+        <div className="space-y-3 sm:space-y-4">
+          {/* Kartu unggulan: Sisa Stok Fisik */}
+          <div className="bg-white rounded-2xl border border-brand/30 p-4 flex items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <span className="text-[13px] font-bold text-slate-500">Sisa Stok Fisik</span>
+              <div className="text-2xl sm:text-3xl font-bold text-slate-900">
+                {summary.currentKgSisa} KG
+              </div>
+              <span className="text-xs text-emerald-600 font-bold block">Habis Terpakai Masak 100%</span>
+              <div className="h-2 rounded-full bg-emerald-100 overflow-hidden max-w-xs" aria-hidden="true">
+                <div className="h-full w-full bg-emerald-600 rounded-full" />
+              </div>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-ink/5 border border-ink/15 flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          {/* Card 1: Total Item Bahan */}
+          <div className="bg-white rounded-xl border border-line p-3 flex flex-col items-start gap-2">
+            <div className="w-9 h-9 rounded-xl bg-ink/5 border border-ink/15 flex items-center justify-center shrink-0">
               <Boxes className="w-5 h-5 text-blue-600" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[11px] font-bold text-slate-500 block">Total Bahan Baku</span>
+              <div className="text-lg sm:text-xl font-bold text-slate-900">{summary.totalItems} Item</div>
+              <span className="text-[11px] text-slate-500 font-medium block">Batch 1–21 (01–29 Nov 2026)</span>
             </div>
           </div>
 
@@ -1450,18 +1471,18 @@ export default function StockMonitoringPage() {
               setActiveMainTab('movements');
               setMovementFilterType('IN');
             }}
-            className="bg-white rounded-xl border border-line p-4 flex items-center justify-between cursor-pointer hover:border-emerald-300 transition-colors"
+            className="bg-white rounded-xl border border-line p-3 flex flex-col items-start gap-2 cursor-pointer hover:border-emerald-300 transition-colors"
             title="Klik untuk lihat mutasi masuk 01-29 Nov"
           >
-            <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Total Masuk (01-29 Nov 2026)</span>
-              <div className="text-xl sm:text-2xl font-bold text-emerald-700">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <Scale className="w-5 h-5 text-emerald-600" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[11px] font-bold text-slate-500 block">Total Masuk</span>
+              <div className="text-lg sm:text-xl font-bold text-emerald-700">
                 {summary.totalKgMasuk} KG
               </div>
-              <span className="text-xs text-emerald-600 font-medium">+{summary.totalQtyNonKgMasuk} Unit &bull; Buka Mutasi &rarr;</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
-              <Scale className="w-5 h-5 text-emerald-600" />
+              <span className="text-[11px] text-emerald-600 font-medium block">01–29 Nov &bull; +{summary.totalQtyNonKgMasuk} Unit &bull; Buka Mutasi &rarr;</span>
             </div>
           </div>
 
@@ -1471,47 +1492,35 @@ export default function StockMonitoringPage() {
               setActiveMainTab('movements');
               setMovementFilterType('OUT');
             }}
-            className="bg-white rounded-xl border border-line p-4 flex items-center justify-between cursor-pointer hover:border-indigo-300 transition-colors"
+            className="bg-white rounded-xl border border-line p-3 flex flex-col items-start gap-2 cursor-pointer hover:border-indigo-300 transition-colors"
             title="Klik untuk lihat mutasi keluar masak 02-30 Nov"
           >
-            <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Total Keluar Masak (02-30 Nov)</span>
-              <div className="text-xl sm:text-2xl font-bold text-indigo-700">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
+              <ChefHat className="w-5 h-5 text-indigo-600" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[11px] font-bold text-slate-500 block">Total Keluar Masak</span>
+              <div className="text-lg sm:text-xl font-bold text-indigo-700">
                 {summary.totalKgKeluar} KG
               </div>
-              <span className="text-xs text-indigo-600 font-medium">{currentProductionPortions.toLocaleString('id-ID')} Porsi produksi hari ini • Master layanan {totalMasterKuota.toLocaleString('id-ID')} • Buka Mutasi →</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-              <ChefHat className="w-5 h-5 text-indigo-600" />
+              <span className="text-[11px] text-indigo-600 font-medium block">{currentProductionPortions.toLocaleString('id-ID')} Porsi &bull; Buka Mutasi &rarr;</span>
             </div>
           </div>
 
-          {/* Card 4: Sisa Stok Saat Ini */}
-          <div className="bg-white rounded-xl border border-line p-4 flex items-center justify-between">
-            <div className="space-y-0.5">
-              <span className="text-[13px] font-bold text-slate-500">Sisa Stok Fisik</span>
-              <div className="text-xl sm:text-2xl font-bold text-slate-900">
-                {summary.currentKgSisa} KG
-              </div>
-              <span className="text-xs text-emerald-600 font-bold">Habis Terpakai Masak 100%</span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-line flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            </div>
           </div>
         </div>
 
         {/* ============ 4 WORKFLOW TABS (SUB-NAV) ============ */}
         <div className="space-y-2 border-b border-line pb-3">
           {/* Mobile Grid View (2x2) — 100% langsung kelihatan tanpa perlu geser */}
-          <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <div className="grid grid-cols-4 gap-1.5 sm:hidden">
             {/* Tab 1: Stok Bahan */}
             <button
               type="button"
               onClick={() => setActiveMainTab('inventory')}
-              className={`p-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`px-1 py-2.5 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 activeMainTab === 'inventory'
-                  ? 'bg-ink text-white'
+                  ? 'bg-brand text-white'
                   : 'bg-white text-slate-700 border border-line hover:bg-slate-50'
               }`}
             >
@@ -1523,7 +1532,7 @@ export default function StockMonitoringPage() {
             <button
               type="button"
               onClick={() => setActiveMainTab('movements')}
-              className={`p-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`px-1 py-2.5 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 activeMainTab === 'movements'
                   ? 'bg-indigo-600 text-white'
                   : 'bg-white text-slate-700 border border-line hover:bg-slate-50'
@@ -1537,14 +1546,14 @@ export default function StockMonitoringPage() {
             <button
               type="button"
               onClick={() => setActiveMainTab('opname')}
-              className={`p-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`px-1 py-2.5 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 activeMainTab === 'opname'
                   ? 'bg-amber-600 text-white'
                   : 'bg-white text-slate-700 border border-line hover:bg-slate-50'
               }`}
             >
               <ClipboardCheck className="w-4 h-4 shrink-0" />
-              <span>Stock Opname</span>
+              <span>Opname</span>
               {isOpnameDirty && (
                 <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
               )}
@@ -1554,14 +1563,14 @@ export default function StockMonitoringPage() {
             <button
               type="button"
               onClick={() => setActiveMainTab('bom')}
-              className={`p-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`px-1 py-2.5 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-all ${
                 activeMainTab === 'bom'
-                  ? 'bg-ink text-white'
+                  ? 'bg-brand text-white'
                   : 'bg-white text-slate-700 border border-line hover:bg-slate-50'
               }`}
             >
               <Calculator className="w-4 h-4 shrink-0" />
-              <span>Kalkulator BOM</span>
+              <span>BOM</span>
             </button>
           </div>
 
@@ -1573,7 +1582,7 @@ export default function StockMonitoringPage() {
                 onClick={() => setActiveMainTab('inventory')}
                 className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors ${
                   activeMainTab === 'inventory'
-                    ? 'bg-ink text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
                 }`}
               >
@@ -1615,7 +1624,7 @@ export default function StockMonitoringPage() {
                 onClick={() => setActiveMainTab('bom')}
                 className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors ${
                   activeMainTab === 'bom'
-                    ? 'bg-ink text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-white text-slate-700 hover:bg-slate-100 border border-line'
                 }`}
               >
@@ -1777,7 +1786,7 @@ export default function StockMonitoringPage() {
                   onClick={() => setSelectedCategory('ALL')}
                   className={`px-3 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap cursor-pointer transition-colors ${
                     selectedCategory === 'ALL'
-                      ? 'bg-ink text-white'
+                      ? 'bg-brand text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -1800,7 +1809,7 @@ export default function StockMonitoringPage() {
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                       selectedCategory === cat
-                        ? 'bg-ink text-white'
+                        ? 'bg-brand text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
@@ -1825,7 +1834,7 @@ export default function StockMonitoringPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenAddItem()}
-                      className="w-full py-2.5 rounded-xl bg-ink text-white font-bold text-sm flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 rounded-xl bg-brand text-white font-bold text-sm flex items-center justify-center gap-1.5"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
                       <span>+ Tambah Bahan Pertama</span>

@@ -370,7 +370,7 @@ export default function ArsipPage() {
   return (
     <div className="min-h-screen bg-paper print:bg-white text-ink flex flex-col w-full overflow-x-hidden has-bottom-tabs">
       {/* ============ HEADER ============ */}
-      <header className="bg-paper/90 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
+      <header className="bg-white/95 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="SPPG Wonodri 3, beranda">
             <Image src="/logo.png" alt="" width={32} height={32} className="object-contain shrink-0" priority />
@@ -391,7 +391,7 @@ export default function ArsipPage() {
             onClick={() => handleOpenPrintForDate(printDateTarget || allUniqueDates[0])}
             aria-label="Cetak SPJ"
             title="Cetak SPJ Presensi (Perlu PIN)"
-            className="inline-flex items-center gap-2 px-3 min-h-10 rounded-lg text-sm font-semibold text-white bg-ink hover:bg-ink-soft shrink-0 cursor-pointer"
+            className="btn-primary px-3 min-h-10 shrink-0"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Cetak SPJ</span>
@@ -414,8 +414,8 @@ export default function ArsipPage() {
           }
         />
 
-        {/* Filter & Toolbar Bar */}
-        <div className="space-y-3">
+        {/* Filter & Toolbar Bar — satu kartu */}
+        <div className="bg-white rounded-2xl border border-line p-3 sm:p-4 space-y-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             {/* Search Input */}
             <div className="relative flex-1">
@@ -425,7 +425,7 @@ export default function ArsipPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari berdasarkan tanggal (cth: 21 Oktober) atau nama masakan..."
-                className="w-full bg-slate-50 border border-line rounded-xl pl-10 pr-4 py-2 text-sm sm:text-sm text-slate-900 focus:outline-none focus:border-gold focus:bg-white font-medium transition-colors"
+                className="w-full bg-slate-50 border border-line rounded-xl pl-10 pr-4 py-2 text-sm sm:text-sm text-slate-900 focus:outline-none focus:border-brand focus:bg-white font-medium transition-colors"
               />
               {searchQuery && (
                 <button
@@ -442,7 +442,7 @@ export default function ArsipPage() {
             <div className="flex items-center gap-2 flex-wrap">
               {/* Bulan Filter */}
               <div className="flex items-center gap-1.5 bg-slate-50 border border-line rounded-xl px-3 py-1.5">
-                <CalendarIcon className="w-3.5 h-3.5 text-gold shrink-0" />
+                <CalendarIcon className="w-3.5 h-3.5 text-brand shrink-0" />
                 <select
                   value={selectedMonthFilter}
                   onChange={(e) => setSelectedMonthFilter(e.target.value)}
@@ -534,26 +534,32 @@ export default function ArsipPage() {
               const isSunday = dayOfWeek === 0;
               const isSaturday = dayOfWeek === 6;
               const isWeekend = isSunday || isSaturday;
+              const dateParts = formatIndoDate(dateStr).split(',').slice(1).join(',').trim().split(' ');
+              const railDay = dateParts[0] || '';
+              const railMonth = (dateParts[1] || '').slice(0, 3);
+              const railYear = dateParts[2] || '';
 
               return (
                 <div
                   key={dateStr}
-                  className="bg-white rounded-2xl border border-line shadow-[0_1px_2px_rgb(16_34_63/0.04)] hover:border-gold hover:shadow-md transition-all flex flex-col justify-between p-4 sm:p-5 space-y-4 group"
+                  className="bg-white rounded-2xl border border-line shadow-[0_1px_2px_rgb(16_34_63/0.04)] hover:border-brand hover:shadow-md transition-all p-3.5 sm:p-4 group"
                 >
-                  <div className="space-y-3">
-                    {/* Header Card: Tanggal & Badge Hari */}
+                  <div className="flex gap-3">
+                    {/* Rel tanggal */}
+                    <div className={`w-[68px] shrink-0 rounded-xl flex flex-col items-center justify-center py-3 self-start border ${isWeekend ? 'bg-rose-50 border-rose-200' : 'bg-brand-soft border-brand/20'}`}>
+                      <span className={`text-2xl font-bold leading-none ${isWeekend ? 'text-rose-700' : 'text-brand'}`}>{railDay}</span>
+                      <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mt-1">{railMonth}</span>
+                      <span className="text-[11px] font-medium text-slate-400">{railYear}</span>
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-3">
+                    {/* Header Card: Hari & Badge */}
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-                          isWeekend ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-700'
-                        }`}>
-                          {formatIndoDate(dateStr).split(',')[0]}
-                        </span>
-                        <h3 className="font-bold text-sm sm:text-base text-slate-900 pt-1 group-hover:text-ink transition-colors">
-                          {formatIndoDate(dateStr).split(',').slice(1).join(',').trim()}
-                        </h3>
-                        <span className="text-xs text-slate-400 font-mono block">Kode: {dateStr}</span>
-                      </div>
+                      <span className={`text-xs font-bold px-2 py-0.5 rounded ${
+                        isWeekend ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-700'
+                      }`}>
+                        {formatIndoDate(dateStr).split(',')[0]}
+                      </span>
 
                       {menu ? (
                         <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-leaf-soft text-leaf border border-leaf/30 flex items-center gap-1 shrink-0">
@@ -571,7 +577,7 @@ export default function ArsipPage() {
                     {menu ? (
                       <div className="bg-ink/[0.03] rounded-xl p-3 space-y-1.5">
                         <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900 line-clamp-1">
-                          <Utensils className="w-3.5 h-3.5 text-gold shrink-0" />
+                          <Utensils className="w-3.5 h-3.5 text-brand shrink-0" />
                           <span className="truncate">{menu.title}</span>
                         </div>
                         <p className="text-[13px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -611,10 +617,8 @@ export default function ArsipPage() {
                       </div>
                     </div>
                     )}
-                  </div>
-
-                  {/* Action Buttons: 3 Aksi Cepat */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
+                    {/* Action Buttons: 3 Aksi Cepat */}
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-1.5">
                     {menu ? (
                       <Link
                         href={`/?date=${dateStr}`}
@@ -642,13 +646,16 @@ export default function ArsipPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenPrintForDate(dateStr)}
-                      className="p-1.5 bg-slate-50 hover:bg-ink/5 text-slate-600 hover:text-ink border border-line hover:border-ink/15 rounded-lg transition-colors cursor-pointer"
+                      className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-ink/5 text-slate-600 hover:text-ink border border-line hover:border-ink/15 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 text-sm font-bold"
                       title="Pratinjau & Cetak Lembar SPJ A4"
                     >
                       <Printer className="w-3.5 h-3.5" />
+                      <span>SPJ</span>
                     </button>
+                    </div>
                   </div>
                 </div>
+              </div>
               );
             })}
           </div>
@@ -690,7 +697,7 @@ export default function ArsipPage() {
                         onClick={() => setCurrentPage(pageNum)}
                         className={`w-8 h-8 rounded-lg text-sm font-bold transition-all cursor-pointer ${
                           currentPage === pageNum
-                            ? 'bg-ink text-white'
+                            ? 'bg-brand text-white'
                             : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-line'
                         }`}
                       >
@@ -747,7 +754,7 @@ export default function ArsipPage() {
                     setPinError('');
                   }}
                   placeholder="PIN..."
-                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-center text-lg font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:border-gold"
+                  className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-center text-lg font-mono font-bold tracking-widest text-slate-900 focus:outline-none focus:border-brand"
                 />
                 {pinError && (
                   <p className="text-[13px] font-bold text-rose-600 text-center mt-1">

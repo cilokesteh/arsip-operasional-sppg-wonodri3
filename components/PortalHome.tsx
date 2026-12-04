@@ -46,6 +46,7 @@ import {
   CircleCheck,
   Info,
   MapPin,
+  Camera,
   School,
   Baby,
   ArrowRight,
@@ -459,7 +460,7 @@ export default function PortalHome() {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col w-full overflow-x-hidden has-bottom-tabs">
       {/* ============ HEADER ============ */}
-      <header className="bg-paper/90 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
+      <header className="bg-white/95 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="SPPG Wonodri 3, beranda">
             <Image src="/logo.png" alt="" width={32} height={32} className="object-contain shrink-0" priority />
@@ -485,7 +486,7 @@ export default function PortalHome() {
                 ? 'Cetak dokumen resmi (perlu PIN operator)'
                 : 'Belum ada laporan pada tanggal ini untuk dicetak'
             }
-            className="btn-primary shrink-0 disabled:hover:bg-ink"
+            className="btn-primary shrink-0"
           >
             <Printer className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Cetak resmi</span>
@@ -495,8 +496,8 @@ export default function PortalHome() {
 
       {/* ============ MAIN ============ */}
       <main className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-5 sm:py-8 flex-1 space-y-5 sm:space-y-6">
-        {/* ---------- JUDUL + PEMILIH TANGGAL ---------- */}
-        <div className="no-print flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        {/* ---------- JUDUL + PEMILIH TANGGAL (KARTU HERO) ---------- */}
+        <div className="no-print bg-white rounded-2xl border border-line p-4 sm:p-5 space-y-4 shadow-[0_1px_2px_rgb(20_38_31/0.04)]">
           <div>
             <p className="eyebrow">
               Laporan harian{currentMenu ? ` nomor ${currentMenu.menuNumber || 1}` : ''}
@@ -519,16 +520,16 @@ export default function PortalHome() {
               disabled={!hasOlder}
               aria-label="Laporan sebelumnya"
               title="Laporan sebelumnya"
-              className="w-11 min-h-11 inline-flex items-center justify-center rounded-lg border border-line bg-white text-slate-700 hover:bg-ink/5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-11 min-h-11 inline-flex items-center justify-center rounded-[0.625rem] border border-line bg-white text-slate-700 shadow-[0_1px_2px_rgb(16_34_63/0.05)] hover:bg-ink/5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={openCalendar}
-              className="flex-1 sm:flex-none px-4 min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white text-sm font-semibold hover:bg-ink/5 cursor-pointer"
+              className="flex-1 px-4 min-h-11 inline-flex items-center justify-center gap-2 rounded-[0.625rem] border border-line bg-white text-sm font-semibold shadow-[0_1px_2px_rgb(16_34_63/0.05)] hover:bg-ink/5 cursor-pointer"
             >
-              <CalendarIcon className="w-4 h-4 text-gold" aria-hidden="true" />
+              <CalendarIcon className="w-4 h-4 text-brand" aria-hidden="true" />
               Pilih tanggal
             </button>
             <button
@@ -537,7 +538,7 @@ export default function PortalHome() {
               disabled={!hasNewer}
               aria-label="Laporan berikutnya"
               title="Laporan berikutnya"
-              className="w-11 min-h-11 inline-flex items-center justify-center rounded-lg border border-line bg-white text-slate-700 hover:bg-ink/5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="w-11 min-h-11 inline-flex items-center justify-center rounded-[0.625rem] border border-line bg-white text-slate-700 shadow-[0_1px_2px_rgb(16_34_63/0.05)] hover:bg-ink/5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -549,33 +550,37 @@ export default function PortalHome() {
             berasal dari data master penerima manfaat, jadi menampilkannya di
             hari tanpa laporan akan terbaca sebagai data hari itu. */}
         {currentMenu && (
-        <dl className="no-print grid grid-cols-3 divide-x divide-line">
+        <dl className="no-print grid grid-cols-3 gap-2.5">
           {[
             {
               label: 'Porsi hari ini',
               value: totalMaster.toLocaleString('id-ID'),
               unit: 'porsi',
               detail: 'Seluruh titik layanan aktif',
+              icon: Users,
             },
             {
               label: 'Titik layanan',
               value: String(activeBeneficiaries.length),
               unit: 'lokasi',
               detail: `${totalPorsiSD} porsi SD, ${totalPorsiTK} TK, ${totalPorsiPosyandu} Posyandu`,
+              icon: MapPin,
             },
             {
               label: 'Foto dapur',
               value: String(currentMenu?.photos.length || 0),
               unit: 'tahap',
               detail: 'Dari persiapan sampai distribusi',
+              icon: Camera,
             },
           ].map((stat) => (
-            <div key={stat.label} className="px-3 py-1 sm:px-5 sm:py-2 min-w-0">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{stat.label}</dt>
+            <div key={stat.label} className="bg-white rounded-2xl border border-line p-3 min-w-0">
+              <stat.icon className="w-4 h-4 text-brand" aria-hidden="true" />
+              <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500 mt-2">{stat.label}</dt>
               <dd className="mt-0.5">
-                <span className="stat-value text-2xl sm:text-3xl">{stat.value}</span>
-                <span className="ml-1.5 text-xs sm:text-sm text-slate-600">{stat.unit}</span>
-                <span className="hidden sm:block text-xs text-slate-600 mt-1">{stat.detail}</span>
+                <span className="stat-value text-xl sm:text-2xl">{stat.value}</span>
+                <span className="ml-1 text-xs text-slate-600">{stat.unit}</span>
+                <span className="hidden sm:block text-xs text-slate-600 mt-0.5">{stat.detail}</span>
               </dd>
             </div>
           ))}
@@ -590,7 +595,7 @@ export default function PortalHome() {
           <div
             role="tablist"
             aria-label="Bagian laporan"
-            className="flex gap-1 overflow-x-auto no-scrollbar bg-white border border-line rounded-full p-1 shadow-[0_1px_2px_rgb(16_34_63/0.04)] w-fit max-w-full"
+            className="flex gap-1 bg-white border border-line rounded-full p-1 shadow-[0_1px_3px_rgb(16_34_63/0.06)] w-full"
           >
             {WORKSPACE_TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -602,9 +607,9 @@ export default function PortalHome() {
                   aria-selected={active}
                   title={tab.label}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`shrink-0 px-4 min-h-10 rounded-full text-sm cursor-pointer transition-colors ${
+                  className={`flex-1 px-1 min-h-10 rounded-full text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
                     active
-                      ? 'bg-ink text-white font-semibold'
+                      ? 'bg-brand text-white font-semibold shadow-sm'
                       : 'text-slate-600 hover:text-ink hover:bg-ink/5 font-medium'
                   }`}
                 >
@@ -665,47 +670,48 @@ export default function PortalHome() {
             {/* ==================== TAB: RINGKASAN ==================== */}
             {activeTab === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-                {/* Menu hari ini, disajikan seperti isi ompreng */}
+                {/* Menu hari ini — foto jadi banner dengan judul di atas foto */}
                 <section className="lg:col-span-12 panel overflow-hidden">
-                  <div className="grid grid-cols-1 md:grid-cols-5">
-                    <div className="md:col-span-2 relative aspect-[4/3] md:aspect-auto md:min-h-72 bg-slate-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={currentMenu.menuPhotoUrl || '/gallery-1.jpg'}
-                        alt={currentMenu.title}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="md:col-span-3 p-4 sm:p-6 flex flex-col">
-                      <p className="text-sm text-slate-600">Menu hari ini</p>
-                      <h2 className="font-heading text-xl sm:text-2xl font-bold leading-snug mt-1">
+                  <div className="relative aspect-[16/9] sm:aspect-[21/9] bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={currentMenu.menuPhotoUrl || '/gallery-1.jpg'}
+                      alt={currentMenu.title}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" aria-hidden="true" />
+                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                      <p className="text-xs font-bold uppercase tracking-[0.08em] text-white/80">Menu hari ini</p>
+                      <h2 className="font-heading text-xl sm:text-2xl font-bold leading-snug text-white mt-0.5">
                         {currentMenu.title}
                       </h2>
-                      <ul className="mt-4 grid grid-cols-6 gap-2 p-2 rounded-xl bg-tray" aria-label="Isi ompreng">
-                        {COMPONENT_META.map((c, i) => (
-                          <li
-                            key={c.key}
-                            className={`${i < 2 ? 'col-span-3' : 'col-span-2'} bg-white rounded-lg p-2.5 min-w-0`}
-                          >
-                            <span className={`flex items-center gap-1.5 text-xs font-medium ${c.tint}`}>
-                              <c.icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              {c.label}
-                            </span>
-                            <span className="block text-sm font-semibold leading-snug mt-1 break-words">
-                              {currentMenu.components[c.key]}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('menu')}
-                        className="mt-3 self-start inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-ink underline underline-offset-4 decoration-gold decoration-2 cursor-pointer"
-                      >
-                        Lihat uraian kegiatan
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      </button>
                     </div>
+                  </div>
+                  <div className="p-4 sm:p-5">
+                    <ul className="grid grid-cols-2 gap-2" aria-label="Isi ompreng">
+                      {COMPONENT_META.map((c) => (
+                        <li
+                          key={c.key}
+                          className="bg-tray rounded-xl p-3 min-w-0"
+                        >
+                          <span className={`flex items-center gap-1.5 text-xs font-medium ${c.tint}`}>
+                            <c.icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            {c.label}
+                          </span>
+                          <span className="block text-sm font-semibold leading-snug mt-1 break-words">
+                            {currentMenu.components[c.key]}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('menu')}
+                      className="mt-3 self-start inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-ink underline underline-offset-4 decoration-gold decoration-2 cursor-pointer"
+                    >
+                      Lihat uraian kegiatan
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
                   </div>
                 </section>
 
@@ -1197,7 +1203,7 @@ export default function PortalHome() {
                           placeholder="Cari lembaga..."
                           value={searchBeneficiary}
                           onChange={(e) => setSearchBeneficiary(e.target.value)}
-                          className="w-full pl-7 pr-2 py-1.5 text-[13px] border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-gold focus:outline-none"
+                          className="w-full pl-7 pr-2 py-1.5 text-[13px] border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-brand focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1218,7 +1224,7 @@ export default function PortalHome() {
                           onClick={() => setTypeFilter(t)}
                           className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-ink text-white border-ink'
+                              ? 'bg-brand text-white border-brand'
                               : 'bg-white text-slate-600 border-line hover:bg-slate-50'
                           }`}
                         >
@@ -1415,7 +1421,7 @@ export default function PortalHome() {
                       disabled={!currentMenu}
                       className="px-4 py-2.5 rounded-lg text-sm font-bold text-white bg-ink hover:bg-ink-soft flex items-center gap-1.5 justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <Lock className="w-3.5 h-3.5 text-gold" />
+                      <Lock className="w-3.5 h-3.5 text-brand" />
                       <span>Cetak / Simpan PDF</span>
                     </button>
                   ) : (
@@ -1426,7 +1432,7 @@ export default function PortalHome() {
                           disabled={!weekDays.some((d) => d.menu)}
                           className="px-4 py-2.5 rounded-lg text-sm font-bold text-white bg-ink hover:bg-ink-soft flex items-center gap-1.5 justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Lock className="w-3.5 h-3.5 text-gold" />
+                          <Lock className="w-3.5 h-3.5 text-brand" />
                           <span>Cetak Rekap Mingguan</span>
                         </button>
                         <button
@@ -1651,7 +1657,7 @@ export default function PortalHome() {
                     aria-pressed={isSelected}
                     className={`h-10 rounded-lg text-sm font-semibold transition-all flex items-center justify-center cursor-pointer ${
                       isSelected
-                        ? 'bg-ink text-white'
+                        ? 'bg-brand text-white'
                         : hasMenu
                         ? 'bg-gold-soft text-gold-ink hover:bg-gold-soft/70 font-bold border border-gold/30'
                         : 'text-slate-600 hover:bg-slate-100'
@@ -1668,7 +1674,7 @@ export default function PortalHome() {
                 <span className="w-3 h-3 rounded bg-gold-soft border border-gold/30" /> Ada laporan
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-3 h-3 rounded bg-ink" /> Dipilih
+                <span className="w-3 h-3 rounded bg-brand" /> Dipilih
               </span>
             </div>
           </div>

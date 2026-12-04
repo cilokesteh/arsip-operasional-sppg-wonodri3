@@ -788,7 +788,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
   return (
     <div className="min-h-screen bg-paper text-ink has-bottom-tabs">
       {/* ============ HEADER ============ */}
-      <header className="bg-paper/90 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
+      <header className="bg-white/95 backdrop-blur border-b border-line sticky top-0 z-40 no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2.5 min-w-0" aria-label="SPPG Wonodri 3, beranda">
             <Image src="/logo.png" alt="" width={32} height={32} className="object-contain shrink-0" priority />
@@ -805,7 +805,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
               type="button"
               onClick={() => window.print()}
               title="Cetak laporan langsung"
-              className="hidden sm:inline-flex items-center gap-2 px-3 min-h-10 rounded-lg text-sm font-semibold text-white bg-ink hover:bg-ink-soft cursor-pointer"
+              className="btn-primary hidden sm:inline-flex px-3 min-h-10"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               Cetak
@@ -857,17 +857,17 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         )}
 
         {/* Toggle Mode: Input Baru vs Kelola / Edit Arsip Lama */}
-        <div className="flex bg-white border border-line p-1 rounded-full max-w-sm mx-auto text-sm font-bold shadow-[0_1px_2px_rgb(16_34_63/0.04)]">
+        <div className="flex bg-white border border-line p-1 rounded-2xl w-full text-sm font-bold shadow-[0_1px_3px_rgb(16_34_63/0.06)]">
           <button
             type="button"
             onClick={() => setActiveTab('input')}
-            className={`flex-1 py-2 rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'input'
-                ? 'bg-ink text-white'
+                ? 'bg-brand text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Utensils className="w-3.5 h-3.5 text-blue-600" />
+            <Utensils className={`w-3.5 h-3.5 ${activeTab === 'input' ? 'text-white' : 'text-blue-600'}`} />
             <span>Form Input / Edit</span>
           </button>
           <button
@@ -876,13 +876,13 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
               loadSavedMenus();
               setActiveTab('list');
             }}
-            className={`flex-1 py-2 rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'list'
-                ? 'bg-ink text-white'
+                ? 'bg-brand text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Edit className="w-3.5 h-3.5 text-amber-600" />
+            <Edit className={`w-3.5 h-3.5 ${activeTab === 'list' ? 'text-white' : 'text-amber-600'}`} />
             <span>Kelola Arsip ({savedMenuList.length})</span>
           </button>
         </div>
@@ -903,6 +903,25 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         {/* ===================== TAB 1: FORM INPUT / EDIT MENU ===================== */}
         {activeTab === 'input' && (
           <form onSubmit={handlePublish} className="space-y-6">
+            {/* Stepper Alur — navigasi cepat ke tiap tahap form */}
+            <nav aria-label="Tahapan pengisian arsip" className="bg-white rounded-2xl border border-line p-3">
+              <ol className="grid grid-cols-5 gap-1">
+                {[
+                  { n: 1, label: 'Menu', href: '#alur-1' },
+                  { n: 2, label: 'Gizi', href: '#alur-2' },
+                  { n: 3, label: 'Foto', href: '#alur-3' },
+                  { n: 4, label: 'Alokasi', href: '#alur-4' },
+                  { n: 5, label: 'Uraian', href: '#alur-5' },
+                ].map((s) => (
+                  <li key={s.n}>
+                    <a href={s.href} className="flex flex-col items-center gap-1 py-1 rounded-lg hover:bg-brand-soft transition-colors">
+                      <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">{s.n}</span>
+                      <span className="text-[11px] font-bold text-slate-700 text-center leading-tight">{s.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
             {publishSuccess && (
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm font-bold text-emerald-800 flex items-center gap-2">
                 <Check className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -911,7 +930,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             )}
 
             {/* ===================== ALUR 1: MENU ===================== */}
-            <div className="app-card rounded-xl p-5 sm:p-7 space-y-5">
+            <div id="alur-1" className="app-card rounded-xl p-5 sm:p-7 space-y-5 scroll-mt-20">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-blue-100 text-ink flex items-center justify-center">
@@ -1088,7 +1107,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             </div>
 
             {/* ===================== ALUR 2: AKG ===================== */}
-            <div className="app-card rounded-xl p-5 sm:p-7 space-y-5">
+            <div id="alur-2" className="app-card rounded-xl p-5 sm:p-7 space-y-5 scroll-mt-20">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
@@ -1111,7 +1130,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                 <div className="p-4 rounded-xl bg-ink/5/50 border border-ink/15 space-y-3">
                   <div className="flex items-center justify-between border-b border-ink/15/80 pb-2">
                     <div>
-                      <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-ink text-white">
+                      <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-brand text-white">
                         1. PORSI BESAR
                       </span>
                       <span className="text-xs font-bold text-slate-600 block mt-1">
@@ -1268,7 +1287,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             </div>
 
             {/* ===================== ALUR 3: DOKUMENTASI (LENGKAP 5 TAHAP) ===================== */}
-            <div className="app-card rounded-xl p-5 sm:p-7 space-y-4">
+            <div id="alur-3" className="app-card rounded-xl p-5 sm:p-7 space-y-4 scroll-mt-20">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
@@ -1477,7 +1496,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             </div>
 
             {/* ===================== ALUR 4: ALOKASI ===================== */}
-            <div className="app-card rounded-xl p-5 sm:p-7 space-y-4">
+            <div id="alur-4" className="app-card rounded-xl p-5 sm:p-7 space-y-4 scroll-mt-20">
               <div className="flex flex-col items-stretch gap-2 border-b border-slate-100 pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
@@ -1632,7 +1651,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             </div>
 
             {/* ===================== ALUR 5: URAIAN KEGIATAN ===================== */}
-            <div className="app-card rounded-xl p-5 sm:p-7 space-y-4">
+            <div id="alur-5" className="app-card rounded-xl p-5 sm:p-7 space-y-4 scroll-mt-20">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
@@ -1669,7 +1688,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-[0.625rem] text-sm font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Printer className="w-4 h-4 text-slate-600" />
                   <span>Cetak Laporan Lengkap</span>
@@ -1678,7 +1697,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                 <button
                   type="submit"
                   disabled={isSubmitting || menuPhotoUploading || prepUploading || cookUploading || packUploading || distUploading || washUploading}
-                  className="w-full sm:w-auto px-10 py-3.5 rounded-xl text-sm font-bold text-white bg-ink hover:bg-ink-soft active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
+                  className="w-full sm:w-auto px-10 py-3.5 rounded-[0.625rem] text-sm font-bold text-white bg-ink hover:bg-ink-soft active:scale-95 transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none"
                 >
                   {isSubmitting ? (
                     <>
