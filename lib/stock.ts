@@ -1,3 +1,5 @@
+import { saveJsonQuotaSafe, evictStaleSppgKeys } from './storageSafe';
+
 export type StockCategory =
   | 'Bahan Kering'
   | 'Rempah'
@@ -1873,6 +1875,9 @@ export function getDaysLeft(item: StockItem): number {
 // Storage Accessors (Safe for SSR)
 export function loadStockFromStorage(): StockItem[] {
   if (typeof window === 'undefined') return DEFAULT_STOCK_ITEMS_ALL;
+  // Self-healing: hapus kunci stok yatim dari bump versi lama (v1..vN-1)
+  // yang memenuhi localStorage sampai simpan gagal (4 Des 2026).
+  evictStaleSppgKeys();
   try {
     const raw = localStorage.getItem(ARSIP_STOCK_INVENTORY_KEY);
     if (!raw) {
@@ -1911,10 +1916,8 @@ export function loadStockFromStorage(): StockItem[] {
 
 export function saveStockToStorage(items: StockItem[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARSIP_STOCK_INVENTORY_KEY, JSON.stringify(items));
-  } catch (err) {
-    console.error('Failed to save stock to localStorage:', err);
+  if (!saveJsonQuotaSafe(ARSIP_STOCK_INVENTORY_KEY, items)) {
+    console.error('Failed to save stock to localStorage: kuota penuh walau kunci yatim sudah dibersihkan');
   }
 }
 
@@ -1953,10 +1956,8 @@ export function loadMovementsFromStorage(): StockMovement[] {
 
 export function saveMovementsToStorage(movements: StockMovement[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARSIP_STOCK_MOVEMENTS_KEY, JSON.stringify(movements));
-  } catch (err) {
-    console.error('Failed to save movements to localStorage:', err);
+  if (!saveJsonQuotaSafe(ARSIP_STOCK_MOVEMENTS_KEY, movements)) {
+    console.error('Failed to save movements to localStorage: kuota penuh walau kunci yatim sudah dibersihkan');
   }
 }
 
@@ -2227,10 +2228,8 @@ export function loadOpnameDraftFromStorage(items: StockItem[]): OpnameSession {
 
 export function saveOpnameDraftToStorage(session: OpnameSession): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARSIP_STOCK_OPNAME_DRAFT_KEY, JSON.stringify(session));
-  } catch (err) {
-    console.error('Failed to save opname draft to localStorage:', err);
+  if (!saveJsonQuotaSafe(ARSIP_STOCK_OPNAME_DRAFT_KEY, session)) {
+    console.error('Failed to save opname draft to localStorage: kuota penuh walau kunci yatim sudah dibersihkan');
   }
 }
 

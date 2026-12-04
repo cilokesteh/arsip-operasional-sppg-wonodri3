@@ -56,6 +56,7 @@ import { formatTanggalIndo } from '@/lib/dateUtils';
 import { verifyPin, hasValidSession } from '@/lib/auth';
 import { toIsoDateLocal } from '@/lib/attendance';
 import { fetchMenusFromCloud, saveSingleMenuToCloud } from '@/lib/cloudSync';
+import { saveMenusCache, evictStaleSppgKeys } from '@/lib/storageSafe';
 import staticMenusData from '@/lib/staticMenus.json';
 import OfficialReport from '@/components/OfficialReport';
 import WeeklyReport from '@/components/WeeklyReport';
@@ -123,6 +124,9 @@ export default function PortalHome() {
 
 
   useEffect(() => {
+    // Bersihkan kunci stok yatim (v1..vN-1) yang memenuhi localStorage HP
+    // sampai simpan menu gagal dengan quota exceeded (4 Des 2026).
+    evictStaleSppgKeys();
     if (typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -153,10 +157,7 @@ export default function PortalHome() {
       );
       if (combined.length > 0) {
         setMenuHistory(combined);
-        try {
-          localStorage.setItem(V1, JSON.stringify(combined));
-          localStorage.setItem(V2, JSON.stringify(combined));
-        } catch {}
+        saveMenusCache(combined);
         // Hanya ikuti tanggal terbaru kalau user TIDAK memilih tanggal spesifik via URL
         // DAN tanggal terbaru itu memang hari ini atau lebih baru dari pilihan sekarang
         if (typeof window !== 'undefined' && !window.location.search.includes('date=')) {
@@ -201,10 +202,7 @@ export default function PortalHome() {
           const merged = Array.from(byDate.values()).sort(
             (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
           );
-          try {
-            localStorage.setItem('sppg_synced_menus', JSON.stringify(merged));
-            localStorage.setItem('sppg_synced_menus_v2', JSON.stringify(merged));
-          } catch {}
+          saveMenusCache(merged);
 
           if (typeof window !== 'undefined' && !window.location.search.includes('date=')) {
             const newest = merged[0].date;

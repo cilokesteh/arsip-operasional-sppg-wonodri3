@@ -1,5 +1,6 @@
 export type AttendanceStatus = 'Belum Absen' | 'Hadir' | 'Izin' | 'Sakit' | 'Alpha' | 'Libur' | 'Nonaktif';
 import officialLedgerData from './officialAttendanceLedger.json';
+import { saveJsonQuotaSafe } from './storageSafe';
 
 export interface VolunteerProfile {
   id: string;
@@ -619,10 +620,8 @@ export function loadRosterFromStorage(): VolunteerProfile[] {
 
 export function saveRosterToStorage(roster: VolunteerProfile[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARSIP_ATTENDANCE_ROSTER_KEY, JSON.stringify(roster));
-  } catch (err) {
-    console.error('Failed to save roster to localStorage:', err);
+  if (!saveJsonQuotaSafe(ARSIP_ATTENDANCE_ROSTER_KEY, roster)) {
+    console.error('Failed to save roster to localStorage: kuota penuh walau kunci yatim sudah dibersihkan');
   }
 }
 
@@ -650,9 +649,7 @@ export function loadLedgerFromStorage(_roster?: VolunteerProfile[]): AttendanceE
 
 export function saveLedgerToStorage(ledger: AttendanceEntry[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(ARSIP_ATTENDANCE_LEDGER_KEY, JSON.stringify(ledger));
-  } catch (err) {
-    console.error('Failed to save attendance ledger to localStorage:', err);
+  if (!saveJsonQuotaSafe(ARSIP_ATTENDANCE_LEDGER_KEY, ledger)) {
+    console.error('Failed to save attendance ledger to localStorage: kuota penuh walau kunci yatim sudah dibersihkan');
   }
 }

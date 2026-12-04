@@ -30,6 +30,7 @@ import {
 import { uploadToGoogleDrive } from '@/lib/driveUpload';
 import { DailyMenuRecord, getBeneficiariesForDate, getEffectiveBeneficiariesForDate, loadKuotaOverrides, saveKuotaOverrides, loadEffectiveKuotaOverrides, saveKuotaOverridesToCloud, KUOTA_OVERRIDE_SINCE } from '@/lib/data';
 import { fetchMenusFromCloud, saveSingleMenuToCloud, saveMenusToCloud } from '@/lib/cloudSync';
+import { saveMenusCache, saveJsonQuotaSafe, evictStaleSppgKeys } from '@/lib/storageSafe';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
 
 interface AKGInputRaw {
@@ -156,6 +157,10 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
   const [editingAlert, setEditingAlert] = useState<string | null>(null);
 
   const loadSavedMenus = () => {
+    // Bersihkan kunci stok yatim (v1..vN-1) yang menumpuk sejak 20+ bump
+    // versi — inilah yang memenuhi localStorage HP sampai simpan menu
+    // gagal dengan quota exceeded (4 Des 2026).
+    evictStaleSppgKeys();
     // 1. Baca localStorage DULU (sinkron) supaya UI langsung terisi
     let localMerged: DailyMenuRecord[] = [];
     try {
@@ -209,13 +214,9 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
 
         // Simpan ke localStorage HANYA kalau hasil cloud benar-benar lebih lengkap,
         // supaya data lokal usang tidak pernah menimpa hasil cloud.
+        // saveMenusCache: pangkas 120 hari + bersihkan kunci yatim bila kuota penuh.
         if (merged.length >= localMerged.length) {
-          try {
-            localStorage.setItem('sppg_synced_menus', JSON.stringify(merged));
-            localStorage.setItem('sppg_synced_menus_v2', JSON.stringify(merged));
-          } catch {
-            // ignore
-          }
+          saveMenusCache(merged);
         }
 
         return merged;
@@ -276,11 +277,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
       uraianKegiatan,
       lastSaved: new Date().toISOString(),
     };
-    try {
-      localStorage.setItem('sppg_admin_draft_v3', JSON.stringify(draftPayload));
-    } catch {
-      // fallback
-    }
+    saveJsonQuotaSafe('sppg_admin_draft_v3', draftPayload);
   }, [
     isAuthenticated,
     menuDate,
@@ -370,8 +367,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         if (stored) {
           const list = JSON.parse(stored);
           const updated = list.filter((m: { date: string }) => m.date !== dateToDelete);
-          localStorage.setItem('sppg_synced_menus', JSON.stringify(updated));
-          localStorage.setItem('sppg_synced_menus_v2', JSON.stringify(updated));
+          saveMenusCache(updated);
           setSavedMenuList(updated);
           saveMenusToCloud(updated);
           alert(`Arsip menu tanggal ${dateToDelete} berhasil dihapus.`);
@@ -471,8 +467,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                 });
               }
             }
-            localStorage.setItem('sppg_synced_menus', JSON.stringify(list));
-            localStorage.setItem('sppg_synced_menus_v2', JSON.stringify(list));
+            saveMenusCache(list);
             setSavedMenuList(list);
             saveSingleMenuToCloud(currentRecord).catch((e) => console.warn('Instant photo sync error:', e));
           }
@@ -646,7 +641,7 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
     };
 
     try {
-      // 1. Simpan langsung ke state lokal & KEDUA localStorage browser (V1 dan V2 agar langsung tampil di Portal)
+      // Gabung record baru ke daftar lokal (untuk state & cache).
       const existing = localStorage.getItem('sppg_synced_menus');
       const existingV2 = localStorage.getItem('sppg_synced_menus_v2');
       const listV1: DailyMenuRecord[] = existing ? JSON.parse(existing) : [];
@@ -659,36 +654,56 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
       const updatedList = Array.from(byDate.values()).sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
       );
-      localStorage.setItem('sppg_synced_menus', JSON.stringify(updatedList));
-      localStorage.setItem('sppg_synced_menus_v2', JSON.stringify(updatedList));
+
+      // 1. CLOUD DULU — sumber kebenaran. Dulu lokal ditulis dulu, jadi sekali
+      // setItem kena kuota, seluruh simpan batal & menu tak sampai ke cloud
+      // (menu 04/12/2026 hilang begitu; draft-nya saja yang selamat).
+      let cloudRes: { success: boolean; error?: string } = { success: false };
+      try {
+        cloudRes = await saveSingleMenuToCloud(newRecord);
+      } catch (cloudErr) {
+        console.warn('Cloud sync error:', cloudErr);
+        cloudRes = {
+          success: false,
+          error: cloudErr instanceof Error ? cloudErr.message : 'Koneksi ke Cloud gagal.',
+        };
+      }
+
+      // 2. Cache lokal best-effort: pangkas 120 hari + bersihkan kunci stok
+      // yatim bila kuota penuh. Gagal di sini tak lagi menggagalkan simpan.
+      const localOk = saveMenusCache(updatedList);
       setSavedMenuList(updatedList);
-      localStorage.removeItem('sppg_admin_draft_v3');
+      if (localOk) {
+        try {
+          localStorage.removeItem('sppg_admin_draft_v3');
+        } catch {
+          // abaikan
+        }
+      }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      setIsSubmitting(false);
 
-      // 2. Kirim ke Cloudflare KV Database dengan await agar tidak di-cancel browser mobile
-      try {
-        const cloudRes = await saveSingleMenuToCloud(newRecord);
-        setIsSubmitting(false);
+      if (cloudRes.success) {
         setPublishSuccess(true);
-        if (cloudRes.success) {
-          setSubmitToast({
-            type: 'success',
-            message: `BERHASIL DIRILIS! Laporan menu tanggal ${menuDate} ("${namaMenu}") telah tersimpan permanen di Cloud & Portal.`,
-          });
-        } else {
-          setSubmitToast({
-            type: 'success',
-            message: `BERHASIL DIRILIS LOKAL! Sinkronisasi cloud: ${cloudRes.error || 'akan disinkronkan saat portal dibuka'}.`,
-          });
-        }
-      } catch (cloudErr) {
-        setIsSubmitting(false);
-        setPublishSuccess(true);
-        console.warn('Background cloud sync warning:', cloudErr);
         setSubmitToast({
           type: 'success',
-          message: `BERHASIL DIRILIS LOKAL! Laporan menu tersimpan di browser & akan otomatis disinkronkan saat portal dibuka.`,
+          message: `BERHASIL DIRILIS! Laporan menu tanggal ${menuDate} ("${namaMenu}") telah tersimpan permanen di Cloud & Portal.${
+            localOk
+              ? ''
+              : ' Catatan: cache HP penuh — kunci lama sudah dibersihkan otomatis, muat ulang halaman bila daftar belum tampil.'
+          }`,
+        });
+      } else if (localOk) {
+        setPublishSuccess(true);
+        setSubmitToast({
+          type: 'success',
+          message: `BERHASIL DIRILIS LOKAL! Sinkronisasi cloud: ${cloudRes.error || 'akan disinkronkan saat portal dibuka'}.`,
+        });
+      } else {
+        setSubmitToast({
+          type: 'error',
+          message: `Terjadi kendala saat menyimpan: ${cloudRes.error || 'penyimpanan HP penuh dan cloud tidak terjangkau'} — menu belum tersimpan, coba lagi.`,
         });
       }
     } catch (err: unknown) {
