@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — daily period cooking documents
+- `Batch 25` (masuk 03 Des 2026 -> masak 04 Des 2026): 17 bahan, 34 mutasi, 474 item master. Verbatim OCR nota: `BERAS` 100 KG, `MINYAK GORENG` 54 L, `AYAM FILLET` 63 KG, `TAHU KUNING` 1.579 `PCS`, `KELENGKENG` 6 `KRAT`, `SEREH` 20 `BATANG`, `HOUSE KARI JAPAI` 1 KG. Menu 04 Des belum terbit.
 - `Batch 24` (masuk 02 Des 2026 -> masak 03 Des 2026): 24 bahan, 48 mutasi, 457 item master. Verbatim nota: `SC TOMAT` 1 `JERIGEN`, `MUSHROOM SOY SC` 2 `BOTOL`, `BAWANG MERAH GORENG` 1 KG (nama 2 baris di nota), `BOMBAY`, `UNCLANG`, `TEMPE` 62 `PAPAN`, `PISANG` 1.238 `PCS`. Menu 03 Des belum terbit.
 - `Batch 23` (masuk 01 Des 2026 -> masak 02 Des 2026): 17 bahan, 34 mutasi, 433 item master. Nama bahan verbatim nota (`SC TIRAM`, `IKAN DORRY GILING`), satuan `L`/`KG`/`PCS`; menu 02 Des belum terbit sehingga catatan batch tanpa nama menu.
 - `Batch 22` (masuk 30 Nov 2026 -> masak 01 Des 2026): 17 bahan, 34 mutasi, 416 item master. Menu resmi 01 Des belum terbit sehingga catatan batch tidak menyebut menu.
