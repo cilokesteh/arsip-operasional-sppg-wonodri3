@@ -114,7 +114,7 @@ export default function AbsensiPage() {
             <form onSubmit={handleVerifyPin} className="space-y-4 relative">
               <div>
                 <label className="text-[13px] font-bold text-slate-700 block mb-1.5">
-                  PIN Otoritas (6 Digit):
+                  PIN Otoritas:
                 </label>
                 <div className="relative">
                   <input
@@ -133,7 +133,7 @@ export default function AbsensiPage() {
               </div>
 
               {pinError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2 animate-shake">
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
                   <span>{pinError}</span>
                 </div>
@@ -142,7 +142,7 @@ export default function AbsensiPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || !pinInput.trim()}
-                className="w-full py-3 rounded-[0.625rem] text-sm font-bold text-white bg-ink hover:bg-ink-soft active:bg-ink disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="btn-primary w-full cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Verifikasi & Buka Presensi</span>

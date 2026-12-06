@@ -1411,7 +1411,7 @@ export default function StockMonitoringPage() {
               </div>
 
               {pinError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2 animate-shake">
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
                   <span>{pinError}</span>
                 </div>
