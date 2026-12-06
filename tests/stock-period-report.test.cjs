@@ -59,7 +59,7 @@ const report = () => require('../lib/stock-period-report.ts');
   const { getStockPeriodRange, buildDailyStockReports } = report();
   const item = { ...items[0], usedStock: 11, initialStock: 99, lastUsageDate: '2026-12-02' };
   const fallback = { ...items[1], usedStock: 2.5, initialStock: 40, lastUsageDate: '2026-12-01' };
-  const event = { ...movements[0], itemId: item.id, itemName: item.name };
+  const event = { ...movements.find(m => m.type === 'OUT'), itemId: item.id, itemName: item.name };
   const days = buildDailyStockReports([item, fallback], [
     { ...event, id: 'a', date: '2026-11-30', qty: 4 },
     { ...event, id: 'b', date: '2026-12-02', qty: 7 },
