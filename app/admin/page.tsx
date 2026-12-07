@@ -502,12 +502,20 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
       return;
     }
 
+    // AKG kosong JANGAN diisi angka contoh: arsip akan terlihat seperti data
+    // gizi asli padahal karangan. Kosong disimpan 0, dengan konfirmasi dulu.
+    const akgKosong = [...Object.values(akgBesar), ...Object.values(akgKecil)]
+      .some((v) => !String(v).trim() || isNaN(parseFloat(String(v).replace(',', '.'))));
+    if (akgKosong && !confirm('Sebagian AKG masih kosong. Menu tetap disimpan dengan AKG kosong (0), bukan angka contoh. Lanjut simpan?')) {
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitToast(null);
 
-    const parseNum = (s: string, def: number) => {
+    const parseNum = (s: string) => {
       const v = parseFloat(s.replace(',', '.'));
-      return isNaN(v) ? def : v;
+      return isNaN(v) ? 0 : v;
     };
 
     const generatedNutritionCards = [
@@ -515,11 +523,11 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         groupName: 'Besar',
         targetCategory: 'SD 4-6 / SMP / SMK / GURU',
         portionBadge: 'Porsi Remaja & Dewasa',
-        energyKcal: parseNum(akgBesar.energyKcal, 746.15),
-        proteinG: parseNum(akgBesar.proteinG, 24.08),
-        fatG: parseNum(akgBesar.fatG, 24.32),
-        carbsG: parseNum(akgBesar.carbsG, 109.13),
-        fiberG: parseNum(akgBesar.fiberG, 3.31),
+        energyKcal: parseNum(akgBesar.energyKcal),
+        proteinG: parseNum(akgBesar.proteinG),
+        fatG: parseNum(akgBesar.fatG),
+        carbsG: parseNum(akgBesar.carbsG),
+        fiberG: parseNum(akgBesar.fiberG),
         color: '#2563eb',
         bgLight: '#eff6ff',
         borderAccent: '#3b82f6',
@@ -529,11 +537,11 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         groupName: 'Kecil',
         targetCategory: 'PAUD / TK / SD 1-3',
         portionBadge: 'Porsi Anak Usia Dini',
-        energyKcal: parseNum(akgKecil.energyKcal, 656.9),
-        proteinG: parseNum(akgKecil.proteinG, 21.98),
-        fatG: parseNum(akgKecil.fatG, 23.9),
-        carbsG: parseNum(akgKecil.carbsG, 89.86),
-        fiberG: parseNum(akgKecil.fiberG, 3.26),
+        energyKcal: parseNum(akgKecil.energyKcal),
+        proteinG: parseNum(akgKecil.proteinG),
+        fatG: parseNum(akgKecil.fatG),
+        carbsG: parseNum(akgKecil.carbsG),
+        fiberG: parseNum(akgKecil.fiberG),
         color: '#059669',
         bgLight: '#ecfdf5',
         borderAccent: '#10b981',
@@ -543,11 +551,11 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         groupName: 'Balita',
         targetCategory: '6 - 60 Bulan (Balita)',
         portionBadge: 'Sama dengan Porsi Kecil',
-        energyKcal: parseNum(akgKecil.energyKcal, 656.9),
-        proteinG: parseNum(akgKecil.proteinG, 21.98),
-        fatG: parseNum(akgKecil.fatG, 23.9),
-        carbsG: parseNum(akgKecil.carbsG, 89.86),
-        fiberG: parseNum(akgKecil.fiberG, 3.26),
+        energyKcal: parseNum(akgKecil.energyKcal),
+        proteinG: parseNum(akgKecil.proteinG),
+        fatG: parseNum(akgKecil.fatG),
+        carbsG: parseNum(akgKecil.carbsG),
+        fiberG: parseNum(akgKecil.fiberG),
         color: '#d97706',
         bgLight: '#fffbeb',
         borderAccent: '#f59e0b',
@@ -557,11 +565,11 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         groupName: 'Busui',
         targetCategory: 'Ibu Menyusui (Masa Laktasi)',
         portionBadge: 'Sama dengan Porsi Besar',
-        energyKcal: parseNum(akgBesar.energyKcal, 746.15),
-        proteinG: parseNum(akgBesar.proteinG, 24.08),
-        fatG: parseNum(akgBesar.fatG, 24.32),
-        carbsG: parseNum(akgBesar.carbsG, 109.13),
-        fiberG: parseNum(akgBesar.fiberG, 3.31),
+        energyKcal: parseNum(akgBesar.energyKcal),
+        proteinG: parseNum(akgBesar.proteinG),
+        fatG: parseNum(akgBesar.fatG),
+        carbsG: parseNum(akgBesar.carbsG),
+        fiberG: parseNum(akgBesar.fiberG),
         color: '#e11d48',
         bgLight: '#fff1f2',
         borderAccent: '#f43f5e',
@@ -571,11 +579,11 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
         groupName: 'Bumil',
         targetCategory: 'Ibu Hamil (Trimester 1, 2, & 3)',
         portionBadge: 'Sama dengan Porsi Besar',
-        energyKcal: parseNum(akgBesar.energyKcal, 746.15),
-        proteinG: parseNum(akgBesar.proteinG, 24.08),
-        fatG: parseNum(akgBesar.fatG, 24.32),
-        carbsG: parseNum(akgBesar.carbsG, 109.13),
-        fiberG: parseNum(akgBesar.fiberG, 3.31),
+        energyKcal: parseNum(akgBesar.energyKcal),
+        proteinG: parseNum(akgBesar.proteinG),
+        fatG: parseNum(akgBesar.fatG),
+        carbsG: parseNum(akgBesar.carbsG),
+        fiberG: parseNum(akgBesar.fiberG),
         color: '#7c3aed',
         bgLight: '#f5f3ff',
         borderAccent: '#8b5cf6',
