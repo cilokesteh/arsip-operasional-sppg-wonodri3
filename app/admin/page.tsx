@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { uploadToGoogleDrive } from '@/lib/driveUpload';
 import { DailyMenuRecord, getBeneficiariesForDate, getEffectiveBeneficiariesForDate, loadKuotaHistory, loadEffectiveKuotaHistory, mergeKuotaHistory, KUOTA_HISTORY_SEED, resolveKuotaOverrides, saveKuotaChange, todayWib, KUOTA_OVERRIDE_SINCE, type KuotaHistoryEntry } from '@/lib/data';
-import { fetchMenusFromCloud, saveSingleMenuToCloud, saveMenusToCloud } from '@/lib/cloudSync';
+import { fetchMenusFromCloud, saveSingleMenuToCloud, deleteMenuFromCloud } from '@/lib/cloudSync';
 import { saveMenusCache, saveJsonQuotaSafe, evictStaleSppgKeys } from '@/lib/storageSafe';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
 
@@ -370,22 +370,26 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
     setTimeout(() => setEditingAlert(null), 7000);
   };
 
-  const handleDeleteMenu = (dateToDelete: string) => {
-    if (confirm(`Yakin ingin menghapus arsip menu untuk tanggal ${dateToDelete}?`)) {
-      try {
-        const stored = localStorage.getItem('sppg_synced_menus') || localStorage.getItem('sppg_synced_menus_v2');
-        if (stored) {
-          const list = JSON.parse(stored);
-          const updated = list.filter((m: { date: string }) => m.date !== dateToDelete);
-          saveMenusCache(updated);
-          setSavedMenuList(updated);
-          saveMenusToCloud(updated);
-          alert(`Arsip menu tanggal ${dateToDelete} berhasil dihapus.`);
-        }
-      } catch {
-        // fallback
+  const handleDeleteMenu = async (dateToDelete: string) => {
+    if (!confirm(`Yakin ingin menghapus arsip menu untuk tanggal ${dateToDelete}?`)) return;
+    // Hapus per tanggal di cloud. JANGAN POST daftar lokal sebagai pengganti
+    // penuh: cache lokal terpotong 120 hari, menu cloud yang lebih lama
+    // (atau yang belum tersinkron ke perangkat ini) akan ikut terhapus.
+    const ok = await deleteMenuFromCloud(dateToDelete);
+    try {
+      const stored = localStorage.getItem('sppg_synced_menus') || localStorage.getItem('sppg_synced_menus_v2');
+      if (stored) {
+        const list = JSON.parse(stored);
+        const updated = list.filter((m: { date: string }) => m.date !== dateToDelete);
+        saveMenusCache(updated);
+        setSavedMenuList(updated);
       }
+    } catch {
+      // abaikan: daftar lokal akan disegarkan dari cloud saat halaman dimuat
     }
+    alert(ok
+      ? `Arsip menu tanggal ${dateToDelete} berhasil dihapus.`
+      : `Menu tanggal ${dateToDelete} terhapus di perangkat ini, tapi gagal terhapus di cloud. Coba lagi saat koneksi stabil.`);
   };
 
   const handleResetForm = () => {
