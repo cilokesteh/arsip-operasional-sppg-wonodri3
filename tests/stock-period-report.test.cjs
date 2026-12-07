@@ -225,17 +225,29 @@ test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and al
 test('porsi mengikuti riwayat kuota bertanggal tanpa menghapus riwayat -12', () => {
   const { getProductionPortionCount, getPortionScheduleText } = require('../lib/data.ts');
   const history = [{ effectiveFrom: '2026-12-04', overrides: { 'posyandu-erlangga': 57 } }];
-  // Riwayat tetap: 17 Nov-3 Des = 1.541, dengan atau tanpa riwayat kuota.
+  // Riwayat tetap: 17 Nov-2 Des = 1.541 (Posyandu 60), 3 Des = 1.543
+  // (Posyandu 62, dikonfirmasi Tuan 7 Des 2026), dengan atau tanpa riwayat.
   assert.equal(getProductionPortionCount('2026-11-17'), 1541);
   assert.equal(getProductionPortionCount('2026-11-20', history), 1541);
-  assert.equal(getProductionPortionCount('2026-12-03', history), 1541);
-  // Mulai 4 Des ikut kuota hasil edit: 1.538, bukan 1.526 (dobel potong).
+  assert.equal(getProductionPortionCount('2026-12-02', history), 1541);
+  assert.equal(getProductionPortionCount('2026-12-03', history), 1543);
+  assert.equal(getProductionPortionCount('2026-12-03'), 1543);
+  // Mulai 4 Des ikut kuota hasil edit: 1.538, bukan dobel potong.
   assert.equal(getProductionPortionCount('2026-12-04', history), 1538);
-  assert.equal(getProductionPortionCount('2026-12-04'), 1553);
+  assert.equal(getProductionPortionCount('2026-12-04'), 1538);
   assert.equal(getProductionPortionCount(undefined, history), 1538);
-  // Ringkasan jadwal: tanpa segmen 4 Des sebelum tanggal itu.
-  assert.equal(getPortionScheduleText('2026-12-03', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov');
-  assert.equal(getPortionScheduleText('2026-12-04', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des');
+  // Ringkasan jadwal: segmen mengikuti tanggal berlaku kuota.
+  assert.equal(getPortionScheduleText('2026-12-03', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des');
+  assert.equal(getPortionScheduleText('2026-12-04', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des; 1.538 mulai 4 Des');
+  // Distribusi 3 Des: Posyandu 62 (bukan roster 72); SDN Pleburan 03 libur
+  // hari itu, jadi total distribusi 1.202 (kasus nyata 7 Des 2026).
+  const { getEffectiveBeneficiariesForDate } = require('../lib/data.ts');
+  const dist3Des = getEffectiveBeneficiariesForDate('2026-12-03', history);
+  assert.equal(dist3Des.find((s) => s.id === 'posyandu-erlangga').masterCount, 62);
+  assert.equal(
+    dist3Des.reduce((sum, s) => sum + (s.id === 'sdn-pleburan-03' ? 0 : s.masterCount), 0),
+    1202,
+  );
   // Laporan harian tanggal 4 Des memakai porsi tanggal itu + catatan dinamis.
   const { getStockPeriodRange, buildDailyStockReports } = report();
   const item = { ...items[0], usedStock: 5, initialStock: 5, lastUsageDate: '2026-12-04', notes: 'Pemakaian masak 1.553 Porsi MBG tgl 04 Des 2026' };
@@ -273,12 +285,13 @@ test('perubahan kuota hari ini tidak mengubah distribusi hari sebelumnya', () =>
   // Distribusi per lembaga mengikuti tanggalnya.
   const posyanduOn = (date) => getEffectiveBeneficiariesForDate(date, history)
     .find((s) => s.id === 'posyandu-erlangga').masterCount;
+  assert.equal(posyanduOn('2026-12-03'), 62);
   assert.equal(posyanduOn('2026-12-05'), 57);
   assert.equal(posyanduOn('2026-12-07'), 58);
-  assert.equal(resolveKuotaOverrides(history, '2026-12-01')['posyandu-erlangga'], undefined);
-  // Ringkasan jadwal menampilkan kedua segmen perubahan.
+  assert.equal(resolveKuotaOverrides(history, '2026-12-01')['posyandu-erlangga'], 60);
+  // Ringkasan jadwal menampilkan semua segmen perubahan.
   assert.equal(
     getPortionScheduleText('2026-12-07', history),
-    '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des; 1.539 mulai 7 Des',
+    '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des; 1.538 mulai 4 Des; 1.539 mulai 7 Des',
   );
 });

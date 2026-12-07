@@ -121,19 +121,16 @@ export function getBeneficiariesForDate(dateStr?: string): BeneficiarySite[] {
   return BENEFICIARIES_OCT_19_ONWARDS;
 }
 
-// Jumlah porsi produksi aktual pada suatu tanggal. Master roster tetap utuh;
-// ada penyesuaian produksi 12 porsi mulai 17 Nov 2026, sehingga BA historis
-// memakai 1.541, bukan 1.553. Penyesuaian itu data real periode 17 Nov–3 Des
-// 2026 (Posyandu 60 vs roster 72) dan TIDAK BOLEH dihapus — keputusan Tuan
-// 4 Des 2026. Kuota hasil edit dihitung dari riwayat bertanggal: tiap tanggal
-// memakai kuota yang berlaku pada tanggal itu, jadi perubahan kuota hari ini
-// tidak mengubah porsi hari-hari sebelumnya.
+// Jumlah porsi produksi aktual pada suatu tanggal = total kuota yang berlaku
+// pada tanggal itu (riwayat bertanggal, termasuk seed riwayat lama). Periode
+// 17 Nov–2 Des 2026 Posyandu real 60 vs roster 72 (total 1.541) dan 3 Des
+// Posyandu 62 (total 1.543) — data real, TIDAK BOLEH dihapus (keputusan Tuan
+// 4 & 7 Des 2026); keduanya tercatat sebagai entri KUOTA_HISTORY_SEED, bukan
+// potongan terpisah, supaya tabel distribusi dan porsi produksi selalu sama.
+// Perubahan kuota hari ini tidak mengubah porsi hari-hari sebelumnya.
 export function getProductionPortionCount(dateStr?: string, history: KuotaHistoryEntry[] = []): number {
-  const masterTotal = getEffectiveBeneficiariesForDate(dateStr, history).reduce((sum, site) => sum + site.masterCount, 0);
-  const inAdjustmentWindow = !!dateStr
-    && dateStr >= PRODUCTION_PORTION_ADJUSTMENT_FROM
-    && dateStr < PRODUCTION_PORTION_ADJUSTMENT_UNTIL;
-  return masterTotal + (inAdjustmentWindow ? PRODUCTION_PORTION_ADJUSTMENT : 0);
+  return getEffectiveBeneficiariesForDate(dateStr, history)
+    .reduce((sum, site) => sum + site.masterCount, 0);
 }
 
 const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -151,8 +148,8 @@ export function getPortionScheduleText(endDate: string, history: KuotaHistoryEnt
   if (!endDate || endDate < PRODUCTION_PORTION_ADJUSTMENT_FROM) return parts.join('; ');
   parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_FROM, history).toLocaleString('id-ID')} mulai 17 Nov`);
   const seen = new Set<string>();
-  for (const entry of [...history].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))) {
-    if (entry.effectiveFrom < PRODUCTION_PORTION_ADJUSTMENT_UNTIL) continue;
+  for (const entry of mergeKuotaHistory(KUOTA_HISTORY_SEED, history)) {
+    if (entry.effectiveFrom <= PRODUCTION_PORTION_ADJUSTMENT_FROM) continue;
     if (entry.effectiveFrom > endDate) continue;
     if (seen.has(entry.effectiveFrom)) continue;
     seen.add(entry.effectiveFrom);
@@ -171,14 +168,9 @@ export const KUOTA_OVERRIDE_KEY = 'sppg_master_kuota_overrides_v1'; // format la
 export const KUOTA_HISTORY_KEY = 'sppg_master_kuota_history_v2';
 export const KUOTA_OVERRIDE_SINCE = '2026-10-19';
 
-// Realisasi produksi makan berubah mulai 17 Nov 2026; Master Kuota tetap 1.553.
-// Ini adalah jumlah porsi yang benar-benar diproduksi, bukan perubahan roster penerima.
+// Realisasi produksi berubah mulai 17 Nov 2026 (Posyandu 60, total 1.541).
+// Tanggal ini juga gerbang koreksi catatan mutasi lama di laporan stok.
 export const PRODUCTION_PORTION_ADJUSTMENT_FROM = '2026-11-17';
-export const PRODUCTION_PORTION_ADJUSTMENT = -12;
-// Akhir jendela penyesuaian: 4 Des 2026 kuota Posyandu berubah 60 -> 57,
-// sehingga potongan −12 sudah tercakup di kuota sejak tanggal ini.
-// JANGAN hapus konstanta di atas — potongan itu riwayat real 17 Nov–3 Des 2026.
-export const PRODUCTION_PORTION_ADJUSTMENT_UNTIL = '2026-12-04';
 export const POSYANDU_SITE_ID = 'posyandu-erlangga';
 
 export interface KuotaHistoryEntry {
@@ -189,8 +181,14 @@ export interface KuotaHistoryEntry {
 // Riwayat kuota yang sudah terjadi sebelum format history ada. Cloud KV hanya
 // menyimpan nilai terakhir, jadi perubahan lama dicatat di sini supaya
 // tanggal-tanggal itu tetap menampilkan data real saat itu:
-// - 4 Des 2026: Posyandu 60 -> 57 (dikonfirmasi Tuan, total 1.538).
+// - 17 Nov 2026: Posyandu 72 (roster) -> 60 real, total 1.541 (keputusan
+//   Tuan 4 Des 2026: data real, jangan dihapus).
+// - 3 Des 2026: Posyandu 62, total 1.543 (dikonfirmasi Tuan 7 Des 2026;
+//   hari itu SDN Pleburan 03 libur sehingga total distribusi 1.202).
+// - 4 Des 2026: Posyandu 62 -> 57 (dikonfirmasi Tuan, total 1.538).
 export const KUOTA_HISTORY_SEED: KuotaHistoryEntry[] = [
+  { effectiveFrom: '2026-11-17', overrides: { [POSYANDU_SITE_ID]: 60 } },
+  { effectiveFrom: '2026-12-03', overrides: { [POSYANDU_SITE_ID]: 62 } },
   { effectiveFrom: '2026-12-04', overrides: { [POSYANDU_SITE_ID]: 57 } },
 ];
 
@@ -369,13 +367,16 @@ export async function saveKuotaChange(
 }
 
 // Baseline efektif: baseline per tanggal + kuota yang berlaku pada tanggal itu.
+// Seed riwayat lama selalu ikut di bawah riwayat yang diberikan pemanggil,
+// supaya tanggal lampau tetap menampilkan data real saat itu walau pemanggil
+// hanya membawa riwayat sebagian.
 export function getEffectiveBeneficiariesForDate(
   dateStr?: string,
   history: KuotaHistoryEntry[] = [],
 ): BeneficiarySite[] {
   const base = getBeneficiariesForDate(dateStr);
   if (dateStr && dateStr < KUOTA_OVERRIDE_SINCE) return base;
-  const overrides = resolveKuotaOverrides(history, dateStr);
+  const overrides = resolveKuotaOverrides(mergeKuotaHistory(KUOTA_HISTORY_SEED, history), dateStr);
   if (Object.keys(overrides).length === 0) return base;
   return base.map((site) => {
     const v = overrides[site.id];
