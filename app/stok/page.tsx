@@ -287,29 +287,23 @@ export default function StockMonitoringPage() {
     };
   }, [stockItems, movements]);
 
-  // Tab BOM dinamis: menu portal untuk tanggal masak batch terakhir
-  // (atau menu terakhir sebelumnya bila menu resmi belum terbit) +
-  // bahan keluar masak batch terakhir dari data stok, per kategori.
-  const bomMenu = useMemo(() => {
-    if (!bomMenus.length) return null;
-    const sorted = [...bomMenus].sort((a, b) => b.date.localeCompare(a.date));
-    return sorted.find((m) => m.date === batchMeta.latestMasakDate)
-      || sorted.find((m) => m.date < batchMeta.latestMasakDate)
-      || sorted[0];
-  }, [bomMenus, batchMeta.latestMasakDate]);
+  // Tab BOM dinamis: hanya menu portal yang tanggalnya persis sama dengan
+  // tanggal masak batch terakhir yang boleh dipasangkan dengan bahan batch.
+  // Menu hari sebelumnya tidak ditampilkan sama sekali bila menu resmi
+  // batch ini belum terbit, supaya nama menu, komponen, dan AKG kemarin
+  // tidak terbaca sebagai milik bahan besok.
+  const bomMenu = useMemo(
+    () => bomMenus.find((m) => m.date === batchMeta.latestMasakDate) || null,
+    [bomMenus, batchMeta.latestMasakDate]
+  );
 
   const bomBoxes = useMemo(() => {
-    // Label komponen menu hanya ditempel bila menu portal memang untuk
-    // tanggal masak batch ini. Kalau menu resmi belum terbit, bahan batch
-    // adalah untuk menu besok yang belum diketahui — menempelkan komponen
-    // menu kemarin menghasilkan label ngawur (mis. "Buah (Anggur): JERUK").
-    const menuCocok = bomMenu && bomMenu.date === batchMeta.latestMasakDate ? bomMenu : null;
     const order: { category: StockCategory; component?: string }[] = [
-      { category: 'Protein Hewani', component: menuCocok?.components.laukHewani },
-      { category: 'Protein Nabati', component: menuCocok?.components.laukNabati },
-      { category: 'Sayur', component: menuCocok?.components.sayur },
-      { category: 'Buah', component: menuCocok?.components.buah },
-      { category: 'Bahan Kering', component: menuCocok?.components.karbohidrat },
+      { category: 'Protein Hewani', component: bomMenu?.components.laukHewani },
+      { category: 'Protein Nabati', component: bomMenu?.components.laukNabati },
+      { category: 'Sayur', component: bomMenu?.components.sayur },
+      { category: 'Buah', component: bomMenu?.components.buah },
+      { category: 'Bahan Kering', component: bomMenu?.components.karbohidrat },
       { category: 'Rempah' },
       { category: 'Lainnya' },
     ];
@@ -2862,11 +2856,11 @@ export default function StockMonitoringPage() {
               <p className="text-sm text-slate-600 leading-relaxed">
                 Batch masak terakhir: <strong>Batch {batchMeta.latestBatch}</strong> ({batchMeta.latestMasakLong}, {getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi).
                 {bomMenu ? (
-                  <> Menu: <strong>{bomMenu.title}</strong> — {bomMenu.components.karbohidrat}, {bomMenu.components.laukHewani}, {bomMenu.components.laukNabati}, {bomMenu.components.sayur}, {bomMenu.components.buah}.{bomMenu.date !== batchMeta.latestMasakDate && <> (Menu resmi {batchMeta.latestMasakLong} belum terbit di portal; menampilkan menu terakhir {formatTanggalIndo(bomMenu.date)}.)</>}</>
+                  <> Menu: <strong>{bomMenu.title}</strong> — {bomMenu.components.karbohidrat}, {bomMenu.components.laukHewani}, {bomMenu.components.laukNabati}, {bomMenu.components.sayur}, {bomMenu.components.buah}.</>
                 ) : (
-                  <> Menu resmi untuk batch ini belum terbit di portal.</>
+                  <> Menu resmi {batchMeta.latestMasakLong} belum terbit di portal.</>
                 )}
-                {' '}Rincian bahan di bawah adalah bahan keluar masak Batch {batchMeta.latestBatch} dari data stok, mengikuti nama menu dan komponen dari portal.
+                {' '}Rincian bahan di bawah adalah bahan keluar masak Batch {batchMeta.latestBatch} dari data stok{bomMenu ? ', mengikuti nama menu dan komponen dari portal' : ''}.
               </p>
             </div>
 
