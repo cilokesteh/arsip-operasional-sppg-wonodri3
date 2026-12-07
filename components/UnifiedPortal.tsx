@@ -157,24 +157,24 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
     fetchMenusFromCloud().then((cloudMenus) => {
       if (cloudMenus && cloudMenus.length > 0) {
         setMenuHistory((prev) => {
+          /* CLOUD MENANG untuk tanggal yang ada di cloud (sama seperti
+             PortalHome & Panel Operator). Lokal hanya melengkapi foto yang
+             kosong di cloud dan mempertahankan tanggal yang hanya ada di
+             lokal. Dulu lokal yang menang, jadi edit menu dari perangkat
+             lain tidak pernah terlihat di halaman ini. */
           const byDate = new Map<string, DailyMenuRecord>();
-          cloudMenus.forEach((c) => byDate.set(c.date, c));
-          prev.forEach((localItem) => {
-            const cloudItem = byDate.get(localItem.date);
-            if (!cloudItem) {
-              byDate.set(localItem.date, localItem);
+          prev.forEach((localItem) => byDate.set(localItem.date, localItem));
+          cloudMenus.forEach((c) => {
+            const localItem = byDate.get(c.date);
+            if (!localItem) {
+              byDate.set(c.date, c);
             } else {
-              const mergedPhotos =
-                localItem.photos && localItem.photos.length > 0 ? localItem.photos : cloudItem.photos;
-              const mergedMenuPhoto =
-                localItem.menuPhotoUrl && localItem.menuPhotoUrl.trim() !== ''
-                  ? localItem.menuPhotoUrl
-                  : cloudItem.menuPhotoUrl;
-              byDate.set(localItem.date, {
-                ...cloudItem,
+              byDate.set(c.date, {
                 ...localItem,
-                photos: mergedPhotos,
-                menuPhotoUrl: mergedMenuPhoto,
+                ...c,
+                photos: c.photos && c.photos.length > 0 ? c.photos : localItem.photos,
+                menuPhotoUrl:
+                  c.menuPhotoUrl && c.menuPhotoUrl.trim() !== '' ? c.menuPhotoUrl : localItem.menuPhotoUrl,
               });
             }
           });
