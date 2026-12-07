@@ -62,9 +62,9 @@ import {
   generateOpnameCSV,
 } from '@/lib/stock';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
-import { getEffectiveBeneficiariesForDate, getPortionScheduleText, getProductionPortionCount, loadKuotaHistory, loadEffectiveKuotaHistory, mergeKuotaHistory, KUOTA_HISTORY_SEED, type KuotaHistoryEntry } from '@/lib/data';
+import { getEffectiveBeneficiariesForDate, getPortionScheduleText, getProductionPortionCount, loadKuotaHistory, loadEffectiveKuotaHistory, mergeKuotaHistory, KUOTA_HISTORY_SEED, type KuotaHistoryEntry, type DailyMenuRecord } from '@/lib/data';
 import { formatTanggalIndo, formatHariTanggalIndo, formatTanggalUpper } from '@/lib/dateUtils';
-import { fetchStockFromCloud } from '@/lib/cloudSync';
+import { fetchStockFromCloud, fetchMenusFromCloud } from '@/lib/cloudSync';
 import { buildDailyStockReports, getStockPeriodRange } from '@/lib/stock-period-report';
 import type { StockPeriodType } from '@/lib/stock-period-report';
 import DailyStockPeriodReport from '@/components/DailyStockPeriodReport';
@@ -100,6 +100,12 @@ export default function StockMonitoringPage() {
     () => getEffectiveBeneficiariesForDate(undefined, kuotaHistory).reduce((a, s) => a + s.masterCount, 0),
     [kuotaHistory]
   );
+
+  // Menu portal (nama menu + komponen + AKG) untuk tab BOM
+  const [bomMenus, setBomMenus] = useState<DailyMenuRecord[]>([]);
+  useEffect(() => {
+    fetchMenusFromCloud().then(setBomMenus).catch(() => {});
+  }, []);
   const currentProductionPortions = getProductionPortionCount(isoLocal(new Date()), kuotaHistory);
 
   // Catatan mutasi lama bisa menyebut angka porsi yang tidak berlaku pada
@@ -280,6 +286,33 @@ export default function StockMonitoringPage() {
       year: maxIn ? maxIn.split('-')[0] : '',
     };
   }, [stockItems, movements]);
+
+  // Tab BOM dinamis: menu portal untuk tanggal masak batch terakhir
+  // (atau menu terakhir sebelumnya bila menu resmi belum terbit) +
+  // bahan keluar masak batch terakhir dari data stok, per kategori.
+  const bomMenu = useMemo(() => {
+    if (!bomMenus.length) return null;
+    const sorted = [...bomMenus].sort((a, b) => b.date.localeCompare(a.date));
+    return sorted.find((m) => m.date === batchMeta.latestMasakDate)
+      || sorted.find((m) => m.date < batchMeta.latestMasakDate)
+      || sorted[0];
+  }, [bomMenus, batchMeta.latestMasakDate]);
+
+  const bomBoxes = useMemo(() => {
+    const order: { category: StockCategory; component?: string }[] = [
+      { category: 'Protein Hewani', component: bomMenu?.components.laukHewani },
+      { category: 'Protein Nabati', component: bomMenu?.components.laukNabati },
+      { category: 'Sayur', component: bomMenu?.components.sayur },
+      { category: 'Buah', component: bomMenu?.components.buah },
+      { category: 'Bahan Kering', component: bomMenu?.components.karbohidrat },
+      { category: 'Rempah' },
+      { category: 'Lainnya' },
+    ];
+    const batchItems = stockItems.filter((i) => i.batch === batchMeta.latestBatchCode);
+    return order
+      .map((o) => ({ ...o, items: batchItems.filter((i) => i.category === o.category) }))
+      .filter((b) => b.items.length > 0);
+  }, [stockItems, batchMeta.latestBatchCode, bomMenu]);
 
   const PRINT_REPORT_GROUPS: {
     label: string;
@@ -2818,184 +2851,65 @@ export default function StockMonitoringPage() {
               <div className="flex items-center gap-2">
                 <Calculator className="w-5 h-5 text-blue-600" />
                 <h3 className="text-base font-bold text-slate-900">
-                  Kalkulator Kebutuhan Bahan Masak Dapur (BOM {currentProductionPortions.toLocaleString('id-ID')} Porsi)
+                  Kalkulator Kebutuhan Bahan Masak Dapur (BOM {getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi)
                 </h3>
               </div>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Porsi produksi hari ini <strong>{currentProductionPortions.toLocaleString('id-ID')} Porsi</strong> mengikuti Master Kuota yang berlaku. Batch masak terakhir: <strong>Batch {batchMeta.latestBatch}</strong> ({batchMeta.latestMasakLong}, {getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi). Rincian resep di bawah adalah snapshot Batch 21 — masak Senin, 30 November 2026, 1.541 Porsi (Menu INFERENSI: Nasi Putih, Telur Bumbu Bali, Tempe Goreng, Tumis Kembang Kol &amp; Wortel, Kelengkeng — menu resmi 30 Nov belum terbit).
+                Batch masak terakhir: <strong>Batch {batchMeta.latestBatch}</strong> ({batchMeta.latestMasakLong}, {getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi).
+                {bomMenu ? (
+                  <> Menu: <strong>{bomMenu.title}</strong> — {bomMenu.components.karbohidrat}, {bomMenu.components.laukHewani}, {bomMenu.components.laukNabati}, {bomMenu.components.sayur}, {bomMenu.components.buah}.{bomMenu.date !== batchMeta.latestMasakDate && <> (Menu resmi {batchMeta.latestMasakLong} belum terbit di portal; menampilkan menu terakhir {formatTanggalIndo(bomMenu.date)}.)</>}</>
+                ) : (
+                  <> Menu resmi untuk batch ini belum terbit di portal.</>
+                )}
+                {' '}Rincian bahan di bawah adalah bahan keluar masak Batch {batchMeta.latestBatch} dari data stok, mengikuti nama menu dan komponen dari portal.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Box 1: Telur Bumbu Bali (Batch 21) */}
-              <div className="bg-white rounded-xl border border-line p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-sm font-bold text-ink bg-ink/5 px-2 py-0.5 rounded">
-                    Protein Hewani (Telur Bumbu Bali)
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">115 KG</span>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Telur Ayam:</span>
-                    <strong className="font-mono">115 KG</strong>
+              {bomBoxes.map((box) => (
+                <div key={box.category} className="bg-white rounded-xl border border-line p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-sm font-bold text-ink bg-ink/5 px-2 py-0.5 rounded">
+                      {box.category}{box.component ? ` (${box.component})` : ''}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">{box.items.length} item</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Kecap / SC Tomat / SC Sambal:</span>
-                    <strong className="font-mono">3 L / 2 L / 2 L</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Gula Jawa / Gula Pasir:</span>
-                    <strong className="font-mono">3 KG / 2 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Kemiri / Daun Jeruk / Sereh:</span>
-                    <strong className="font-mono">0.5 / 0.1 KG / 20 BTG</strong>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
-                    <span>Olahan Menu:</span>
-                    <span className="font-mono text-indigo-700">Telur Bumbu Bali (Inf.)</span>
-                  </div>
-                  <div className="flex justify-between font-bold">
-                    <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
+                  <div className="space-y-1 text-sm">
+                    {box.items.map((item) => (
+                      <div key={item.id} className="flex justify-between gap-2">
+                        <span className="text-slate-500">{item.name}:</span>
+                        <strong className="font-mono whitespace-nowrap">{item.usedStock.toLocaleString('id-ID')} {item.uom}</strong>
+                      </div>
+                    ))}
+                    <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
+                      <span>Status Pengolahan:</span>
+                      <span className="font-mono text-emerald-700">Keluar Masak {batchMeta.latestMasakLong}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ))}
 
-              {/* Box 2: Tempe Goreng (Batch 21) */}
-              <div className="bg-white rounded-xl border border-line p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-sm font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                    Protein Nabati (Tempe Goreng)
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">80 PAPAN</span>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Tempe:</span>
-                    <strong className="font-mono">80 PAPAN</strong>
+              {/* AKG dari menu portal */}
+              {bomMenu && bomMenu.nutritionCards.some((n) => n.energyKcal > 0) && (
+                <div className="bg-white rounded-xl border border-line p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-sm font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
+                      AKG Menu Portal
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">{formatTanggalIndo(bomMenu.date)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Minyak Goreng (bersama):</span>
-                    <strong className="font-mono">36 L</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Bumbu:</span>
-                    <strong className="font-mono">Baput, Bamer, Royco</strong>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
-                    <span>Target MBG Terpenuhi:</span>
-                    <span className="font-mono text-indigo-700">1.541 Porsi</span>
-                  </div>
-                  <div className="flex justify-between font-bold">
-                    <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
+                  <div className="space-y-1 text-sm">
+                    {bomMenu.nutritionCards.filter((n) => n.energyKcal > 0).map((n) => (
+                      <div key={n.groupName} className="flex justify-between gap-2">
+                        <span className="text-slate-500">{n.groupName}:</span>
+                        <strong className="font-mono whitespace-nowrap">{n.energyKcal.toLocaleString('id-ID')} kkal · P {n.proteinG.toLocaleString('id-ID')}g</strong>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Box 3: Tumis Kembang Kol & Wortel (Batch 21) */}
-              <div className="bg-white rounded-xl border border-line p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-sm font-bold text-green-800 bg-green-50 px-2 py-0.5 rounded">
-                    Sayur Mayur Segar (Kembang Kol &amp; Wortel)
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">72 KG Keluar Masak</span>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Kembang Kol:</span>
-                    <strong className="font-mono">30 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Wortel:</span>
-                    <strong className="font-mono">30 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Tomat Merah:</span>
-                    <strong className="font-mono">12 KG</strong>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
-                    <span>Total Sayur MBG:</span>
-                    <span className="font-mono text-indigo-700">72 KG</span>
-                  </div>
-                  <div className="flex justify-between font-bold">
-                    <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 4: Buah Segar Kelengkeng (Batch 21) */}
-              <div className="bg-white rounded-xl border border-line p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-sm font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded">
-                    Buah Segar (Kelengkeng)
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">6 KRAT</span>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Kelengkeng:</span>
-                    <strong className="font-mono">6 KRAT</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Alokasi Titik:</span>
-                    <strong className="font-mono">12 SD/TK + 1 Posyandu</strong>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
-                    <span>Kapasitas Porsi:</span>
-                    <span className="font-mono text-indigo-700">{currentProductionPortions.toLocaleString('id-ID')} Porsi</span>
-                  </div>
-                  <div className="flex justify-between font-bold">
-                    <span>Status Distribusi:</span>
-                    <span className="font-mono text-emerald-700">Teralokasi Penuh</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 5: Beras & Bumbu Kering (Batch 21) */}
-              <div className="bg-white rounded-xl border border-line p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span className="text-sm font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
-                    Beras &amp; Bumbu Kering
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">Habis Terpakai</span>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Beras:</span>
-                    <strong className="font-mono">100 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Royco / Gula Pasir / Gula Jawa:</span>
-                    <strong className="font-mono">3 / 2 / 3 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Kecap / SC Tomat / SC Sambal:</span>
-                    <strong className="font-mono">3 / 2 / 2 L</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Bamer / Baput / Kemiri:</span>
-                    <strong className="font-mono">4 / 3 / 0.5 KG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Daun Jeruk / Sereh:</span>
-                    <strong className="font-mono">0.1 KG / 20 BTG</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Minyak Goreng:</span>
-                    <strong className="font-mono">36 L</strong>
-                  </div>
-                  <div className="flex justify-between border-t border-slate-100 pt-1 font-bold">
-                    <span>Status Pengolahan:</span>
-                    <span className="font-mono text-emerald-700">Selesai 100% (30 Nov)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Box 6: Verifikasi Pagu MBG & Suplier Tunggal */}
+              {/* Verifikasi Pagu MBG & Suplier Tunggal */}
               <div className="bg-white rounded-xl border border-line p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="text-sm font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
