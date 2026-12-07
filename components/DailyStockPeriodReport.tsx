@@ -38,7 +38,7 @@ export default function DailyStockPeriodReport({ reports, title, onPrint, direct
     setError('');
     try {
       const logo = await loadLogo();
-      saveBlob(new Blob([new Uint8Array(await createDailyStockPdf(report, logo, direction)).buffer as ArrayBuffer], { type: 'application/pdf' }), `${direction === 'IN' ? 'BA-BM' : 'BA-BOM'}-${report.date}.pdf`);
+      saveBlob(new Blob([new Uint8Array(await createDailyStockPdf(report, logo, direction)).buffer as ArrayBuffer], { type: 'application/pdf' }), `${direction === 'IN' ? 'BA-BM' : 'BA-BK'}-${report.date}.pdf`);
     } catch {
       setError('PDF gagal dibuat. Coba ulangi setelah koneksi normal.');
     } finally {

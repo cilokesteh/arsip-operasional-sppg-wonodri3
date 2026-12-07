@@ -94,6 +94,6 @@ export async function createDailyStockPdf(report: DailyStockReport, logo: Uint8A
 export async function createStockPeriodZip(reports: readonly DailyStockReport[], logo: Uint8Array, direction: StockPeriodDirection = 'OUT'): Promise<Uint8Array> {
   if (reports.length === 0) throw new Error('Periode kosong tidak menghasilkan arsip ZIP.');
   const files: Record<string, Uint8Array> = {};
-  for (const report of reports) files[`${direction === 'IN' ? 'BA-BM' : 'BA-BOM'}-${report.date}.pdf`] = await createDailyStockPdf(report, logo, direction);
+  for (const report of reports) files[`${direction === 'IN' ? 'BA-BM' : 'BA-BK'}-${report.date}.pdf`] = await createDailyStockPdf(report, logo, direction);
   return zipSync(files, { level: 6 });
 }

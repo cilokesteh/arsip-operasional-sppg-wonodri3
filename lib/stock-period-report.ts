@@ -120,7 +120,7 @@ export function buildDailyStockReports(
     return {
       date,
       portions: getProductionPortionCount(date, history),
-      number: `${direction === 'IN' ? 'BA-BM' : 'BA-BOM'}/SPPG-SMG3/BGN/${date.slice(0, 4)}/${date.replaceAll('-', '')}`,
+      number: `${direction === 'IN' ? 'BA-BM' : 'BA-BK'}/SPPG-SMG3/BGN/${date.slice(0, 4)}/${date.replaceAll('-', '')}`,
       rows,
       totals: [...totalsByUnit.entries()].sort(([left], [right]) => left.localeCompare(right, 'id')).map(([uom, qty]) => ({ uom, qty })),
       context: [...day.context],

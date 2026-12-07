@@ -101,9 +101,9 @@ test('the ZIP contains distinct one-page A4 PDFs with daily detail and all signe
   const logo = readFileSync('public/logo.png');
   const days = buildDailyStockReports(items, movements, getStockPeriodRange('MONTH_OUT', '2026-11-01'));
   const entries = unzipSync(await createStockPeriodZip(days, logo));
-  assert.deepEqual(Object.keys(entries).map(name => name.endsWith('/') ? name.slice(0, -1) : name), days.map(day => `BA-BOM-${day.date}.pdf`));
+  assert.deepEqual(Object.keys(entries).map(name => name.endsWith('/') ? name.slice(0, -1) : name), days.map(day => `BA-BK-${day.date}.pdf`));
   for (const day of days) {
-    const pdf = Buffer.from(entries[Object.keys(entries).find(name => name.replace(/\/$/, '') === `BA-BOM-${day.date}.pdf`)]).toString('latin1');
+    const pdf = Buffer.from(entries[Object.keys(entries).find(name => name.replace(/\/$/, '') === `BA-BK-${day.date}.pdf`)]).toString('latin1');
     assert.match(pdf, /^%PDF-/);
     assert.equal((pdf.match(/\/Type \/Page\b/g) || []).length, 1);
     assert.match(pdf, /\/MediaBox \[0 0 595\.\d+ 841\.\d+\]/);
@@ -115,7 +115,7 @@ test('the ZIP contains distinct one-page A4 PDFs with daily detail and all signe
     const temp = mkdtempSync(join(tmpdir(), 'daily-report-pdf-'));
     try {
       const file = join(temp, `${day.date}.pdf`);
-      writeFileSync(file, entries[Object.keys(entries).find(name => name.replace(/\/$/, '') === `BA-BOM-${day.date}.pdf`)]);
+      writeFileSync(file, entries[Object.keys(entries).find(name => name.replace(/\/$/, '') === `BA-BK-${day.date}.pdf`)]);
       const { execFileSync } = require('node:child_process');
       const extracted = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
       assert.ok(extracted.includes(day.number));

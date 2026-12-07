@@ -3711,7 +3711,7 @@ export default function StockMonitoringPage() {
                   <p className="text-[10px] font-mono text-slate-600">
                     {/* Fallback Dinamis Nomor Dokumen B22+ */}
                     {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
-                      `Nomor: BA-BOM/SPPG-SMG3/BGN/2026/${reportItems[0].lastUsageDate.replace(/-/g, '').slice(4)}`
+                      `Nomor: BA-BK/SPPG-SMG3/BGN/2026/${reportItems[0].lastUsageDate.replace(/-/g, '').slice(4)}`
                     )}
                     {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
                       `Nomor: BA-LOG/SPPG-SMG3/BGN/2026/${reportItems[0].lastRestockDate.replace(/-/g, '').slice(4)}`
