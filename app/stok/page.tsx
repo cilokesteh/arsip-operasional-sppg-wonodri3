@@ -102,6 +102,17 @@ export default function StockMonitoringPage() {
   );
   const currentProductionPortions = getProductionPortionCount(isoLocal(new Date()), kuotaHistory);
 
+  // Catatan mutasi lama bisa menyebut angka porsi yang tidak berlaku pada
+  // tanggalnya (mis. default form lama). Tampilkan angka yang benar untuk
+  // tanggal mutasi itu, mengikuti riwayat kuota.
+  const correctPortionNote = (note: string | undefined, date?: string): string => {
+    if (!note || !date || date < '2026-11-17') return note ?? '';
+    const portions = getProductionPortionCount(date, kuotaHistory).toLocaleString('id-ID');
+    return note
+      .replace(/\d[\d.]*\s*(?=Porsi MBG)/g, `${portions} `)
+      .replace(/(MBG\s+)\d[\d.]*\s*(?=Porsi)/g, `$1${portions} `);
+  };
+
   // Active Main Workflow Tab
   const [activeMainTab, setActiveMainTab] = useState<'inventory' | 'opname' | 'movements' | 'bom'>('inventory');
 
@@ -541,7 +552,7 @@ export default function StockMonitoringPage() {
   // Form States for Usage
   const [formUsageItemId, setFormUsageItemId] = useState<string>('bhk-01');
   const [formUsageQty, setFormUsageQty] = useState<number>(10);
-  const [formUsageMenu, setFormUsageMenu] = useState<string>(`Produksi Dapur MBG 1.541 Porsi (${batchMeta.latestMasakLong})`);
+  const [formUsageMenu, setFormUsageMenu] = useState<string>(`Produksi Dapur MBG ${getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi (${batchMeta.latestMasakLong})`);
   const [formUsageNotes, setFormUsageNotes] = useState<string>('Dikeluarkan penuh untuk pengolahan masak dapur');
 
   // Feedback Notification Toast
@@ -1072,7 +1083,7 @@ export default function StockMonitoringPage() {
       setFormUsageItemId(stockItems[0]?.id || '');
       setFormUsageQty(10);
     }
-    setFormUsageMenu(`Produksi Dapur MBG 1.541 Porsi (${batchMeta.latestMasakLong})`);
+    setFormUsageMenu(`Produksi Dapur MBG ${getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi (${batchMeta.latestMasakLong})`);
     setShowUsageModal(true);
   };
 
@@ -1253,7 +1264,7 @@ export default function StockMonitoringPage() {
 
   // Download CSVs (Tanpa Harga)
   const handleDownloadStockCSV = () => {
-    const csv = generateStockCSV(stockItems);
+    const csv = generateStockCSV(stockItems.map((item) => ({ ...item, notes: correctPortionNote(item.notes, item.lastUsageDate) })));
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1266,7 +1277,7 @@ export default function StockMonitoringPage() {
   };
 
   const handleDownloadMovementsCSV = () => {
-    const csv = generateMovementsCSV(movements);
+    const csv = generateMovementsCSV(movements.map((m) => ({ ...m, notes: correctPortionNote(m.notes, m.date) })));
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1513,7 +1524,7 @@ export default function StockMonitoringPage() {
             <h1 className="page-title">Monitoring Stok &amp; Kuantitas Bahan Masak</h1>
             <div className="brand-rule" aria-hidden="true" />
             <p className="text-sm sm:text-sm text-slate-600 leading-relaxed">
-              Tercatat {batchMeta.batchCount} siklus mutasi: <strong>Batch 1–{batchMeta.latestBatch}</strong> (Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange}) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak historis: 1.553 s.d. 16 Nov; 1.541 mulai 17 Nov).
+              Tercatat {batchMeta.batchCount} siklus mutasi: <strong>Batch 1–{batchMeta.latestBatch}</strong> (Masuk {batchMeta.inRange} &bull; Masak {batchMeta.outRange}) dari mitra <strong>Yayasan Berkat Makmur Sentosa</strong> (Porsi masak: {getPortionScheduleText(batchMeta.latestMasakDate, kuotaHistory)}).
             </p>
           </div>
 
@@ -2024,7 +2035,7 @@ export default function StockMonitoringPage() {
                       </div>
 
                       <p className="text-xs text-slate-500 italic bg-slate-50/50 p-2 rounded-lg border border-slate-100">
-                        {item.notes}
+                        {correctPortionNote(item.notes, item.lastUsageDate)}
                       </p>
 
                       <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 text-sm">
@@ -2717,7 +2728,7 @@ export default function StockMonitoringPage() {
                       <span>Ref: <strong className="text-slate-700">{m.reference}</strong></span>
                       <span>Sisa: <strong className="text-slate-800">{m.balanceAfter} {m.uom}</strong></span>
                     </div>
-                    {m.notes && <p className="text-xs text-slate-500 italic">{m.notes}</p>}
+                    {m.notes && <p className="text-xs text-slate-500 italic">{correctPortionNote(m.notes, m.date)}</p>}
                   </div>
                 ))
               )}
@@ -2788,7 +2799,7 @@ export default function StockMonitoringPage() {
                           </td>
                           <td className="py-3 px-4 text-[13px]">
                             <div className="font-bold text-slate-700">{m.loggedBy}</div>
-                            <div className="text-slate-500 text-xs">{m.notes || '-'}</div>
+                            <div className="text-slate-500 text-xs">{correctPortionNote(m.notes, m.date) || '-'}</div>
                           </td>
                         </tr>
                       ))
@@ -2800,18 +2811,18 @@ export default function StockMonitoringPage() {
           </div>
         )}
 
-        {/* ============ TAB 4: KALKULATOR RESEP & BOM MASAK (1.541 PORSI) ============ */}
+        {/* ============ TAB 4: KALKULATOR RESEP & BOM MASAK ============ */}
         {activeMainTab === 'bom' && (
           <div className="space-y-4">
             <div className="bg-white rounded-xl border border-line p-5 space-y-2">
               <div className="flex items-center gap-2">
                 <Calculator className="w-5 h-5 text-blue-600" />
                 <h3 className="text-base font-bold text-slate-900">
-                  Kalkulator Kebutuhan Bahan Masak Dapur (BOM 1.541 Porsi)
+                  Kalkulator Kebutuhan Bahan Masak Dapur (BOM {currentProductionPortions.toLocaleString('id-ID')} Porsi)
                 </h3>
               </div>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Kebutuhan bahan pangan untuk pengolahan menu sajian 1.541 Porsi MBG tanggal <strong>Senin, 30 November 2026</strong> telah terpenuhi 100% dari penerimaan logistik tgl 29 November 2026. (Menu INFERENSI: Nasi Putih, Telur Bumbu Bali, Tempe Goreng, Tumis Kembang Kol &amp; Wortel, Kelengkeng — menu resmi 30 Nov belum terbit.)
+                Porsi produksi hari ini <strong>{currentProductionPortions.toLocaleString('id-ID')} Porsi</strong> mengikuti Master Kuota yang berlaku. Batch masak terakhir: <strong>Batch {batchMeta.latestBatch}</strong> ({batchMeta.latestMasakLong}, {getProductionPortionCount(batchMeta.latestMasakDate, kuotaHistory).toLocaleString('id-ID')} Porsi). Rincian resep di bawah adalah snapshot Batch 21 — masak Senin, 30 November 2026, 1.541 Porsi (Menu INFERENSI: Nasi Putih, Telur Bumbu Bali, Tempe Goreng, Tumis Kembang Kol &amp; Wortel, Kelengkeng — menu resmi 30 Nov belum terbit).
               </p>
             </div>
 
@@ -3352,7 +3363,7 @@ export default function StockMonitoringPage() {
                   type="text"
                   value={formUsageMenu}
                   onChange={(e) => setFormUsageMenu(e.target.value)}
-                  placeholder="Cth: Nasi Putih Dorry Fillet &amp; Buncis 1.553 Porsi"
+                  placeholder={`Cth: Nasi Putih Dorry Fillet & Buncis ${currentProductionPortions.toLocaleString('id-ID')} Porsi`}
                   className="w-full bg-slate-50 border border-line rounded-xl p-2.5 font-medium text-slate-900"
                 />
               </div>
@@ -3460,7 +3471,7 @@ export default function StockMonitoringPage() {
               </div>
               {selectedItem.notes && (
                 <div className="text-slate-500 text-[13px] pt-1">
-                  <em>{selectedItem.notes}</em>
+                  <em>{correctPortionNote(selectedItem.notes, selectedItem.lastUsageDate)}</em>
                 </div>
               )}
             </div>
