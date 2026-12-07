@@ -1,5 +1,5 @@
 import type { StockItem, StockMovement } from './stock';
-import { PRODUCTION_PORTION_ADJUSTMENT_FROM, getProductionPortionCount } from './data';
+import { PRODUCTION_PORTION_ADJUSTMENT_FROM, getProductionPortionCount, type KuotaHistoryEntry } from './data';
 
 export type StockPeriodType = 'WEEK_OUT' | 'MONTH_OUT' | 'WEEK_IN' | 'MONTH_IN';
 export type StockPeriodDirection = 'IN' | 'OUT';
@@ -50,9 +50,9 @@ export function getStockPeriodRange(type: StockPeriodType, selectedDate: string)
   };
 }
 
-function portionAwareNote(note: string, date: string, overrides: Record<string, number> = {}): string {
+function portionAwareNote(note: string, date: string, history: KuotaHistoryEntry[] = []): string {
   if (date < PRODUCTION_PORTION_ADJUSTMENT_FROM) return note;
-  return note.replace(/1\.553\s+Porsi/g, `${getProductionPortionCount(date, overrides).toLocaleString('id-ID')} Porsi`);
+  return note.replace(/1\.553\s+Porsi/g, `${getProductionPortionCount(date, history).toLocaleString('id-ID')} Porsi`);
 }
 
 export function buildDailyStockReports(
@@ -60,7 +60,7 @@ export function buildDailyStockReports(
   movements: readonly StockMovement[],
   range: StockPeriodRange,
   direction: StockPeriodDirection = 'OUT',
-  overrides: Record<string, number> = {},
+  history: KuotaHistoryEntry[] = [],
 ): DailyStockReport[] {
   const stockById = new Map(items.map((item) => [item.id, item]));
   const byDate = new Map<string, { rows: Map<string, DailyStockRow>; context: Set<string> }>();
@@ -80,7 +80,7 @@ export function buildDailyStockReports(
       location: stockItem.storageLocation,
       batch: stockItem.batch,
     });
-    if (movement.notes?.trim()) day.context.add(portionAwareNote(movement.notes.trim(), movement.date, overrides));
+    if (movement.notes?.trim()) day.context.add(portionAwareNote(movement.notes.trim(), movement.date, history));
     if (movement.reference?.trim()) day.context.add(`Referensi: ${movement.reference.trim()}`);
     byDate.set(movement.date, day);
   }
@@ -96,7 +96,7 @@ export function buildDailyStockReports(
         location: item.storageLocation,
         batch: item.batch,
       });
-      if (item.notes?.trim()) day.context.add(portionAwareNote(item.notes.trim(), item.lastUsageDate, overrides));
+      if (item.notes?.trim()) day.context.add(portionAwareNote(item.notes.trim(), item.lastUsageDate, history));
       byDate.set(item.lastUsageDate, day);
     } else {
       if (representedItems.has(item.id) || item.initialStock <= 0 || item.lastRestockDate < range.start || item.lastRestockDate > range.end) continue;
@@ -109,7 +109,7 @@ export function buildDailyStockReports(
         location: item.storageLocation,
         batch: item.batch,
       });
-      if (item.notes?.trim()) day.context.add(portionAwareNote(item.notes.trim(), item.lastRestockDate, overrides));
+      if (item.notes?.trim()) day.context.add(portionAwareNote(item.notes.trim(), item.lastRestockDate, history));
       byDate.set(item.lastRestockDate, day);
     }
   }
@@ -119,7 +119,7 @@ export function buildDailyStockReports(
     for (const row of rows) totalsByUnit.set(row.uom, Number(((totalsByUnit.get(row.uom) ?? 0) + row.qty).toFixed(2)));
     return {
       date,
-      portions: getProductionPortionCount(date, overrides),
+      portions: getProductionPortionCount(date, history),
       number: `${direction === 'IN' ? 'BA-BM' : 'BA-BOM'}/SPPG-SMG3/BGN/${date.slice(0, 4)}/${date.replaceAll('-', '')}`,
       rows,
       totals: [...totalsByUnit.entries()].sort(([left], [right]) => left.localeCompare(right, 'id')).map(([uom, qty]) => ({ uom, qty })),

@@ -7,8 +7,11 @@ import {
   INITIAL_MENU_HISTORY,
   DailyMenuRecord,
   getEffectiveBeneficiariesForDate,
-  loadKuotaOverrides,
-  loadEffectiveKuotaOverrides,
+  loadKuotaHistory,
+  loadEffectiveKuotaHistory,
+  mergeKuotaHistory,
+  KUOTA_HISTORY_SEED,
+  type KuotaHistoryEntry,
 } from '@/lib/data';
 import {
   Calendar as CalendarIcon,
@@ -95,11 +98,11 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
       : (staticMenusData && staticMenusData.length > 0 ? staticMenusData[0].date : '2026-10-21')
   );
   // Master Kuota yang diedit dari halaman Operator (Alur 4) — dibaca ulang tiap ganti tanggal
-  const [kuotaOverrides, setKuotaOverrides] = useState<Record<string, number>>({});
+  const [kuotaHistory, setKuotaHistory] = useState<KuotaHistoryEntry[]>([]);
   useEffect(() => {
-    const refresh = () => setKuotaOverrides(loadKuotaOverrides());
+    const refresh = () => setKuotaHistory(mergeKuotaHistory(KUOTA_HISTORY_SEED, loadKuotaHistory()));
     refresh();
-    loadEffectiveKuotaOverrides().then(setKuotaOverrides).catch(() => {});
+    loadEffectiveKuotaHistory().then(setKuotaHistory).catch(() => {});
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, [selectedDate]);
@@ -188,7 +191,7 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
     return menuHistory.find((m) => m.date === selectedDate);
   }, [menuHistory, selectedDate]);
 
-  const rawBeneficiaries = useMemo(() => getEffectiveBeneficiariesForDate(selectedDate, kuotaOverrides), [selectedDate, kuotaOverrides]);
+  const rawBeneficiaries = useMemo(() => getEffectiveBeneficiariesForDate(selectedDate, kuotaHistory), [selectedDate, kuotaHistory]);
   const activeBeneficiaries = useMemo(() => {
     return rawBeneficiaries.map((site) => {
       const override = currentMenu?.overrides?.find((o) => o.siteId === site.id);

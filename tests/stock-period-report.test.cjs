@@ -59,7 +59,7 @@ const report = () => require('../lib/stock-period-report.ts');
   const { getStockPeriodRange, buildDailyStockReports } = report();
   const item = { ...items[0], usedStock: 11, initialStock: 99, lastUsageDate: '2026-12-02' };
   const fallback = { ...items[1], usedStock: 2.5, initialStock: 40, lastUsageDate: '2026-12-01' };
-  const event = { ...movements.find(m => m.type === 'OUT'), itemId: item.id, itemName: item.name };
+  const event = { ...movements[0], itemId: item.id, itemName: item.name };
   const days = buildDailyStockReports([item, fallback], [
     { ...event, id: 'a', date: '2026-11-30', qty: 4 },
     { ...event, id: 'b', date: '2026-12-02', qty: 7 },
@@ -222,29 +222,63 @@ test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and al
   }
 });
 
-test('porsi mengikuti kuota live sejak 4 Des tanpa menghapus riwayat -12', () => {
+test('porsi mengikuti riwayat kuota bertanggal tanpa menghapus riwayat -12', () => {
   const { getProductionPortionCount, getPortionScheduleText } = require('../lib/data.ts');
-  const overrides = { 'posyandu-erlangga': 57 };
-  // Riwayat tetap: 17 Nov-3 Des = 1.541, dengan atau tanpa override.
+  const history = [{ effectiveFrom: '2026-12-04', overrides: { 'posyandu-erlangga': 57 } }];
+  // Riwayat tetap: 17 Nov-3 Des = 1.541, dengan atau tanpa riwayat kuota.
   assert.equal(getProductionPortionCount('2026-11-17'), 1541);
-  assert.equal(getProductionPortionCount('2026-11-20', overrides), 1541);
-  assert.equal(getProductionPortionCount('2026-12-03', overrides), 1541);
-  // Hari ini ikut kuota live: 4 Des ke depan = 1.538, bukan 1.526 (dobel potong).
-  assert.equal(getProductionPortionCount('2026-12-04', overrides), 1538);
+  assert.equal(getProductionPortionCount('2026-11-20', history), 1541);
+  assert.equal(getProductionPortionCount('2026-12-03', history), 1541);
+  // Mulai 4 Des ikut kuota hasil edit: 1.538, bukan 1.526 (dobel potong).
+  assert.equal(getProductionPortionCount('2026-12-04', history), 1538);
   assert.equal(getProductionPortionCount('2026-12-04'), 1553);
-  assert.equal(getProductionPortionCount(undefined, overrides), 1538);
+  assert.equal(getProductionPortionCount(undefined, history), 1538);
   // Ringkasan jadwal: tanpa segmen 4 Des sebelum tanggal itu.
-  assert.equal(getPortionScheduleText('2026-12-03', overrides), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov');
-  assert.equal(getPortionScheduleText('2026-12-04', overrides), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des');
-  // Laporan harian tanggal 4 Des memakai porsi live + catatan dinamis.
+  assert.equal(getPortionScheduleText('2026-12-03', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov');
+  assert.equal(getPortionScheduleText('2026-12-04', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des');
+  // Laporan harian tanggal 4 Des memakai porsi tanggal itu + catatan dinamis.
   const { getStockPeriodRange, buildDailyStockReports } = report();
   const item = { ...items[0], usedStock: 5, initialStock: 5, lastUsageDate: '2026-12-04', notes: 'Pemakaian masak 1.553 Porsi MBG tgl 04 Des 2026' };
   const event = { ...movements[0], itemId: item.id, itemName: item.name };
   const days = buildDailyStockReports([item], [
     { ...event, id: 'z', date: '2026-12-04', qty: 5, type: 'OUT', notes: 'Pemakaian masak 1.553 Porsi MBG tgl 04 Des 2026' },
-  ], getStockPeriodRange('WEEK_OUT', '2026-12-04'), 'OUT', overrides);
+  ], getStockPeriodRange('WEEK_OUT', '2026-12-04'), 'OUT', history);
   assert.equal(days.length, 1);
   assert.equal(days[0].portions, 1538);
   assert.ok(days[0].context.some(note => note.includes('1.538 Porsi')));
   assert.ok(days[0].context.every(note => !note.includes('1.553 Porsi')));
+});
+
+test('perubahan kuota hari ini tidak mengubah distribusi hari sebelumnya', () => {
+  const {
+    getProductionPortionCount,
+    getPortionScheduleText,
+    getEffectiveBeneficiariesForDate,
+    resolveKuotaOverrides,
+    mergeKuotaHistory,
+    KUOTA_HISTORY_SEED,
+  } = require('../lib/data.ts');
+  // Kasus nyata 7 Des 2026: Posyandu diubah 57 -> 58 untuk hari itu saja.
+  const history = mergeKuotaHistory(KUOTA_HISTORY_SEED, [
+    { effectiveFrom: '2026-12-07', overrides: { 'posyandu-erlangga': 58 } },
+  ]);
+  // Hari sebelumnya tetap data real saat itu.
+  assert.equal(getProductionPortionCount('2026-12-04', history), 1538);
+  assert.equal(getProductionPortionCount('2026-12-05', history), 1538);
+  assert.equal(getProductionPortionCount('2026-12-06', history), 1538);
+  assert.equal(getProductionPortionCount('2026-11-20', history), 1541);
+  // Hari perubahan dan sesudahnya memakai kuota baru.
+  assert.equal(getProductionPortionCount('2026-12-07', history), 1539);
+  assert.equal(getProductionPortionCount(undefined, history), 1539);
+  // Distribusi per lembaga mengikuti tanggalnya.
+  const posyanduOn = (date) => getEffectiveBeneficiariesForDate(date, history)
+    .find((s) => s.id === 'posyandu-erlangga').masterCount;
+  assert.equal(posyanduOn('2026-12-05'), 57);
+  assert.equal(posyanduOn('2026-12-07'), 58);
+  assert.equal(resolveKuotaOverrides(history, '2026-12-01')['posyandu-erlangga'], undefined);
+  // Ringkasan jadwal menampilkan kedua segmen perubahan.
+  assert.equal(
+    getPortionScheduleText('2026-12-07', history),
+    '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.538 mulai 4 Des; 1.539 mulai 7 Des',
+  );
 });

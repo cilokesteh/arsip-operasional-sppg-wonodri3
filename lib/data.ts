@@ -121,103 +121,203 @@ export function getBeneficiariesForDate(dateStr?: string): BeneficiarySite[] {
   return BENEFICIARIES_OCT_19_ONWARDS;
 }
 
-// Jumlah porsi produksi aktual. Master roster tetap utuh; ada penyesuaian produksi
-// 12 porsi mulai 17 Nov 2026, sehingga BA historis memakai 1.541, bukan 1.553.
-// Penyesuaian itu data real periode 17 Nov–3 Des 2026 (Posyandu 60 vs roster 72)
-// dan TIDAK BOLEH dihapus — keputusan Tuan 4 Des 2026. Sejak 4 Des 2026 kuota
-// Posyandu berubah jadi 57 di cloud override, sehingga potongan itu sudah
-// tercakup di override dan tidak lagi ditambahkan untuk tanggal 4 Des ke depan.
-export function getProductionPortionCount(dateStr?: string, overrides: Record<string, number> = {}): number {
-  const pydOverride = overrides[POSYANDU_SITE_ID];
-  // Override Posyandu (kuota cloud) berlaku sejak 4 Des 2026, tanggal kuota
-  // berubah 60 -> 57. Untuk tanggal sebelumnya, override Posyandu diabaikan
-  // supaya BA historis tetap menampilkan data real saat itu (1.541).
-  const pydApplies = pydOverride !== undefined && (!dateStr || dateStr >= PRODUCTION_PORTION_ADJUSTMENT_UNTIL);
-  const effectiveOverrides = pydApplies
-    ? overrides
-    : Object.fromEntries(Object.entries(overrides).filter(([key]) => key !== POSYANDU_SITE_ID));
-  const masterTotal = getEffectiveBeneficiariesForDate(dateStr, effectiveOverrides).reduce((sum, site) => sum + site.masterCount, 0);
+// Jumlah porsi produksi aktual pada suatu tanggal. Master roster tetap utuh;
+// ada penyesuaian produksi 12 porsi mulai 17 Nov 2026, sehingga BA historis
+// memakai 1.541, bukan 1.553. Penyesuaian itu data real periode 17 Nov–3 Des
+// 2026 (Posyandu 60 vs roster 72) dan TIDAK BOLEH dihapus — keputusan Tuan
+// 4 Des 2026. Kuota hasil edit dihitung dari riwayat bertanggal: tiap tanggal
+// memakai kuota yang berlaku pada tanggal itu, jadi perubahan kuota hari ini
+// tidak mengubah porsi hari-hari sebelumnya.
+export function getProductionPortionCount(dateStr?: string, history: KuotaHistoryEntry[] = []): number {
+  const masterTotal = getEffectiveBeneficiariesForDate(dateStr, history).reduce((sum, site) => sum + site.masterCount, 0);
   const inAdjustmentWindow = !!dateStr
     && dateStr >= PRODUCTION_PORTION_ADJUSTMENT_FROM
     && dateStr < PRODUCTION_PORTION_ADJUSTMENT_UNTIL;
   return masterTotal + (inAdjustmentWindow ? PRODUCTION_PORTION_ADJUSTMENT : 0);
 }
 
+const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function shortDateLabel(dateStr: string): string {
+  const [, month, day] = dateStr.split('-');
+  return `${Number(day)} ${SHORT_MONTHS_ID[Number(month) - 1]}`;
+}
+
 // Ringkasan jadwal porsi untuk tampilan (footer tabel & kop BA Mutasi).
 // Segmen mengikuti tanggal akhir periode yang ditampilkan: 1.553 s.d. 16 Nov,
-// 1.541 mulai 17 Nov, dan nilai kuota live mulai 4 Des bila periode mencapai tanggal itu.
-export function getPortionScheduleText(endDate: string, overrides: Record<string, number> = {}): string {
-  const parts = [`${getProductionPortionCount('2026-11-16').toLocaleString('id-ID')} s.d. 16 Nov`];
+// 1.541 mulai 17 Nov, lalu satu segmen per perubahan kuota yang tanggal
+// berlakunya sudah tercapai periode ini (mis. 1.538 mulai 4 Des).
+export function getPortionScheduleText(endDate: string, history: KuotaHistoryEntry[] = []): string {
+  const parts = [`${getProductionPortionCount('2026-11-16', history).toLocaleString('id-ID')} s.d. 16 Nov`];
   if (!endDate || endDate < PRODUCTION_PORTION_ADJUSTMENT_FROM) return parts.join('; ');
-  parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_FROM).toLocaleString('id-ID')} mulai 17 Nov`);
-  if (endDate < PRODUCTION_PORTION_ADJUSTMENT_UNTIL) return parts.join('; ');
-  parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_UNTIL, overrides).toLocaleString('id-ID')} mulai 4 Des`);
+  parts.push(`${getProductionPortionCount(PRODUCTION_PORTION_ADJUSTMENT_FROM, history).toLocaleString('id-ID')} mulai 17 Nov`);
+  const seen = new Set<string>();
+  for (const entry of [...history].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))) {
+    if (entry.effectiveFrom < PRODUCTION_PORTION_ADJUSTMENT_UNTIL) continue;
+    if (entry.effectiveFrom > endDate) continue;
+    if (seen.has(entry.effectiveFrom)) continue;
+    seen.add(entry.effectiveFrom);
+    parts.push(`${getProductionPortionCount(entry.effectiveFrom, history).toLocaleString('id-ID')} mulai ${shortDateLabel(entry.effectiveFrom)}`);
+  }
   return parts.join('; ');
 }
 
 // ===== MASTER KUOTA — bisa diedit dari halaman Operator (Alur 4) =====
-// Kuota adalah data master (bukan per tanggal laporan): perubahan berlaku
-// untuk periode baseline yang sedang berjalan (per 19 Okt 2026 ke depan).
-// Periode lama (arsip s/d 18 Okt) TIDAK ikut berubah — baseline-nya terkunci.
-// Disimpan di localStorage browser (sama seperti data app lainnya) supaya
-// bisa diubah tanpa deploy ulang.
-export const KUOTA_OVERRIDE_KEY = 'sppg_master_kuota_overrides_v1';
+// ATURAN TUAN: perubahan kuota berlaku MULAI HARI PERUBAHAN dibuat.
+// Distribusi hari-hari sebelumnya TIDAK ikut berubah — tiap tanggal memakai
+// kuota yang berlaku pada tanggal itu. Karena itu kuota disimpan sebagai
+// riwayat bertanggal (history), BUKAN satu nilai master yang menimpa semua
+// tanggal. Periode arsip lama (s/d 18 Okt 2026) tetap terkunci ke baseline-nya.
+export const KUOTA_OVERRIDE_KEY = 'sppg_master_kuota_overrides_v1'; // format lama (satu nilai), hanya dibaca untuk migrasi
+export const KUOTA_HISTORY_KEY = 'sppg_master_kuota_history_v2';
 export const KUOTA_OVERRIDE_SINCE = '2026-10-19';
 
 // Realisasi produksi makan berubah mulai 17 Nov 2026; Master Kuota tetap 1.553.
 // Ini adalah jumlah porsi yang benar-benar diproduksi, bukan perubahan roster penerima.
 export const PRODUCTION_PORTION_ADJUSTMENT_FROM = '2026-11-17';
 export const PRODUCTION_PORTION_ADJUSTMENT = -12;
-// Akhir jendela penyesuaian: 4 Des 2026 kuota Posyandu berubah 60 -> 57 di cloud
-// override, sehingga potongan −12 sudah tercakup di override sejak tanggal ini.
+// Akhir jendela penyesuaian: 4 Des 2026 kuota Posyandu berubah 60 -> 57,
+// sehingga potongan −12 sudah tercakup di kuota sejak tanggal ini.
 // JANGAN hapus konstanta di atas — potongan itu riwayat real 17 Nov–3 Des 2026.
 export const PRODUCTION_PORTION_ADJUSTMENT_UNTIL = '2026-12-04';
 export const POSYANDU_SITE_ID = 'posyandu-erlangga';
 
-export function loadKuotaOverrides(): Record<string, number> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(KUOTA_OVERRIDE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      const n = Number(v);
-      if (Number.isFinite(n) && Number.isInteger(n) && n >= 0 && n <= 9999) out[k] = n;
+export interface KuotaHistoryEntry {
+  effectiveFrom: string; // YYYY-MM-DD (WIB) — kuota ini berlaku mulai tanggal ini
+  overrides: Record<string, number>;
+}
+
+// Riwayat kuota yang sudah terjadi sebelum format history ada. Cloud KV hanya
+// menyimpan nilai terakhir, jadi perubahan lama dicatat di sini supaya
+// tanggal-tanggal itu tetap menampilkan data real saat itu:
+// - 4 Des 2026: Posyandu 60 -> 57 (dikonfirmasi Tuan, total 1.538).
+export const KUOTA_HISTORY_SEED: KuotaHistoryEntry[] = [
+  { effectiveFrom: '2026-12-04', overrides: { [POSYANDU_SITE_ID]: 57 } },
+];
+
+export function todayWib(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function wibDateOf(isoTimestamp: string): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) return todayWib();
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+function sanitizeOverrides(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Number(v);
+    if (Number.isFinite(n) && Number.isInteger(n) && n >= 0 && n <= 9999) out[k] = n;
+  }
+  return out;
+}
+
+function sanitizeHistory(raw: unknown): KuotaHistoryEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: KuotaHistoryEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const effectiveFrom = (item as { effectiveFrom?: unknown }).effectiveFrom;
+    if (typeof effectiveFrom !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) continue;
+    out.push({
+      effectiveFrom,
+      overrides: sanitizeOverrides((item as { overrides?: unknown }).overrides),
+    });
+  }
+  return out;
+}
+
+// Gabung beberapa sumber riwayat; entri bertanggal sama dimenangkan sumber
+// yang disebut paling akhir. Hasil terurut naik per tanggal berlaku.
+export function mergeKuotaHistory(...lists: KuotaHistoryEntry[][]): KuotaHistoryEntry[] {
+  const byDate = new Map<string, KuotaHistoryEntry>();
+  for (const list of lists) {
+    for (const entry of list) byDate.set(entry.effectiveFrom, entry);
+  }
+  return [...byDate.values()].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+}
+
+// Kuota yang berlaku pada suatu tanggal: entri terakhir yang tanggal
+// berlakunya <= tanggal itu. Tanpa tanggal = entri paling akhir (terkini).
+// Tanggal sebelum entri pertama = {} (baseline murni, tidak ikut berubah).
+export function resolveKuotaOverrides(
+  history: KuotaHistoryEntry[] = [],
+  dateStr?: string,
+): Record<string, number> {
+  let current: Record<string, number> = {};
+  let currentFrom = '';
+  for (const entry of history) {
+    if (dateStr && entry.effectiveFrom > dateStr) continue;
+    if (entry.effectiveFrom >= currentFrom) {
+      current = entry.overrides;
+      currentFrom = entry.effectiveFrom;
     }
-    return out;
+  }
+  return current;
+}
+
+export function loadKuotaHistory(): KuotaHistoryEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(KUOTA_HISTORY_KEY);
+    if (raw) return sanitizeHistory(JSON.parse(raw));
+    // Migrasi format lama (satu nilai tanpa tanggal): nilai itu dianggap
+    // berlaku mulai hari ini, supaya tidak menimpa tanggal sebelumnya.
+    const legacy = window.localStorage.getItem(KUOTA_OVERRIDE_KEY);
+    if (legacy) {
+      const overrides = sanitizeOverrides(JSON.parse(legacy));
+      if (Object.keys(overrides).length > 0) {
+        const migrated = [{ effectiveFrom: todayWib(), overrides }];
+        saveKuotaHistory(migrated);
+        return migrated;
+      }
+    }
+    return [];
   } catch {
-    return {};
+    return [];
   }
 }
 
-export function saveKuotaOverrides(overrides: Record<string, number>): void {
+export function saveKuotaHistory(history: KuotaHistoryEntry[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(KUOTA_OVERRIDE_KEY, JSON.stringify(overrides));
+    window.localStorage.setItem(KUOTA_HISTORY_KEY, JSON.stringify(history));
   } catch {
-    // storage penuh / mode privat — abaikan, kuota kembali ke baseline
+    // storage penuh / mode privat — abaikan
   }
 }
 
 const KUOTA_CLOUD_URL = 'https://sppg-sync-worker.cilokesteh.workers.dev/api/kuota';
 
-// Ambil Master Kuota dari Cloudflare KV (sumber kebenaran lintas perangkat).
-// Return null kalau gagal (jaringan / server) supaya pemanggil bisa fallback ke lokal.
-export async function fetchKuotaOverridesFromCloud(): Promise<Record<string, number> | null> {
+// Cloud KV hanya menyimpan nilai kuota TERKINI + waktu simpan terakhir.
+// Tanggal berlaku nilai itu diambil dari updatedAt (WIB); riwayat tanggal
+// sebelumnya berasal dari seed + riwayat lokal perangkat ini.
+// Return null kalau gagal (jaringan / server) supaya pemanggil fallback ke lokal.
+export async function fetchKuotaFromCloud(): Promise<{
+  overrides: Record<string, number>;
+  updatedAt: string;
+} | null> {
   try {
     const res = await fetch(KUOTA_CLOUD_URL, { method: 'GET', cache: 'no-store' });
     if (!res.ok) return null;
     const data: unknown = await res.json();
-    const overrides = (data as { overrides?: unknown })?.overrides;
-    if (!overrides || typeof overrides !== 'object') return {};
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(overrides as Record<string, unknown>)) {
-      const n = Number(v);
-      if (Number.isFinite(n) && Number.isInteger(n) && n >= 0 && n <= 9999) out[k] = n;
-    }
-    return out;
+    if (!data || typeof data !== 'object') return null;
+    const overrides = sanitizeOverrides((data as { overrides?: unknown }).overrides);
+    const updatedAtRaw = (data as { updatedAt?: unknown }).updatedAt;
+    const updatedAt = typeof updatedAtRaw === 'string' ? updatedAtRaw : new Date().toISOString();
+    return { overrides, updatedAt };
   } catch {
     return null;
   }
@@ -238,32 +338,45 @@ export async function saveKuotaOverridesToCloud(overrides: Record<string, number
   }
 }
 
-// Muat kuota efektif: lokal dulu (cepat), lalu cloud (benar lintas perangkat).
-// - Cloud ada isi -> pakai cloud, simpan juga ke lokal sebagai cache.
-// - Cloud kosong + lokal ada isi -> dorong lokal ke cloud (migrasi sekali jalan).
-// - Cloud gagal -> pakai lokal.
-export async function loadEffectiveKuotaOverrides(): Promise<Record<string, number>> {
-  const local = loadKuotaOverrides();
-  const cloud = await fetchKuotaOverridesFromCloud();
-  if (cloud === null) return local;
-  if (Object.keys(cloud).length > 0) {
-    if (JSON.stringify(cloud) !== JSON.stringify(local)) saveKuotaOverrides(cloud);
-    return cloud;
-  }
-  if (Object.keys(local).length > 0) {
-    void saveKuotaOverridesToCloud(local);
-  }
-  return local;
+// Muat riwayat kuota efektif: seed riwayat lama + riwayat lokal + nilai
+// terkini dari cloud (bertanggal updatedAt). Hasil gabungan disimpan ke
+// lokal supaya perangkat ini ikut mencatat tiap perubahan yang terlihat.
+export async function loadEffectiveKuotaHistory(): Promise<KuotaHistoryEntry[]> {
+  const local = loadKuotaHistory();
+  const cloud = await fetchKuotaFromCloud();
+  if (!cloud) return mergeKuotaHistory(KUOTA_HISTORY_SEED, local);
+  const cloudEntry: KuotaHistoryEntry = {
+    effectiveFrom: wibDateOf(cloud.updatedAt),
+    overrides: cloud.overrides,
+  };
+  const merged = mergeKuotaHistory(KUOTA_HISTORY_SEED, local, [cloudEntry]);
+  saveKuotaHistory(merged);
+  return merged;
 }
 
-// Baseline efektif: baseline per tanggal + override kuota (hanya periode berjalan)
+// Simpan perubahan kuota: berlaku mulai HARI INI, entri tanggal sebelumnya
+// tidak disentuh. Nilai terkini juga didorong ke cloud. Return riwayat
+// gabungan terbaru untuk state UI.
+export async function saveKuotaChange(
+  overridesToday: Record<string, number>,
+): Promise<KuotaHistoryEntry[]> {
+  const merged = mergeKuotaHistory(KUOTA_HISTORY_SEED, loadKuotaHistory(), [
+    { effectiveFrom: todayWib(), overrides: overridesToday },
+  ]);
+  saveKuotaHistory(merged);
+  await saveKuotaOverridesToCloud(overridesToday);
+  return merged;
+}
+
+// Baseline efektif: baseline per tanggal + kuota yang berlaku pada tanggal itu.
 export function getEffectiveBeneficiariesForDate(
   dateStr?: string,
-  overrides: Record<string, number> = {},
+  history: KuotaHistoryEntry[] = [],
 ): BeneficiarySite[] {
   const base = getBeneficiariesForDate(dateStr);
   if (dateStr && dateStr < KUOTA_OVERRIDE_SINCE) return base;
-  if (!overrides || Object.keys(overrides).length === 0) return base;
+  const overrides = resolveKuotaOverrides(history, dateStr);
+  if (Object.keys(overrides).length === 0) return base;
   return base.map((site) => {
     const v = overrides[site.id];
     return v === undefined ? site : { ...site, masterCount: v };

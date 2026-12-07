@@ -62,7 +62,7 @@ import {
   generateOpnameCSV,
 } from '@/lib/stock';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
-import { getEffectiveBeneficiariesForDate, getPortionScheduleText, getProductionPortionCount, loadKuotaOverrides, loadEffectiveKuotaOverrides } from '@/lib/data';
+import { getEffectiveBeneficiariesForDate, getPortionScheduleText, getProductionPortionCount, loadKuotaHistory, loadEffectiveKuotaHistory, mergeKuotaHistory, KUOTA_HISTORY_SEED, type KuotaHistoryEntry } from '@/lib/data';
 import { formatTanggalIndo, formatHariTanggalIndo, formatTanggalUpper } from '@/lib/dateUtils';
 import { fetchStockFromCloud } from '@/lib/cloudSync';
 import { buildDailyStockReports, getStockPeriodRange } from '@/lib/stock-period-report';
@@ -88,19 +88,19 @@ export default function StockMonitoringPage() {
   const [movements, setMovements] = useState<StockMovement[]>([]);
 
   // Master Kuota (cloud) — dipakai footer halaman Stok
-  const [kuotaOverrides, setKuotaOverrides] = useState<Record<string, number>>({});
+  const [kuotaHistory, setKuotaHistory] = useState<KuotaHistoryEntry[]>([]);
   useEffect(() => {
-    const refresh = () => setKuotaOverrides(loadKuotaOverrides());
+    const refresh = () => setKuotaHistory(mergeKuotaHistory(KUOTA_HISTORY_SEED, loadKuotaHistory()));
     refresh();
-    loadEffectiveKuotaOverrides().then(setKuotaOverrides).catch(() => {});
+    loadEffectiveKuotaHistory().then(setKuotaHistory).catch(() => {});
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, []);
   const totalMasterKuota = useMemo(
-    () => getEffectiveBeneficiariesForDate(undefined, kuotaOverrides).reduce((a, s) => a + s.masterCount, 0),
-    [kuotaOverrides]
+    () => getEffectiveBeneficiariesForDate(undefined, kuotaHistory).reduce((a, s) => a + s.masterCount, 0),
+    [kuotaHistory]
   );
-  const currentProductionPortions = getProductionPortionCount(isoLocal(new Date()), kuotaOverrides);
+  const currentProductionPortions = getProductionPortionCount(isoLocal(new Date()), kuotaHistory);
 
   // Active Main Workflow Tab
   const [activeMainTab, setActiveMainTab] = useState<'inventory' | 'opname' | 'movements' | 'bom'>('inventory');
@@ -123,7 +123,7 @@ export default function StockMonitoringPage() {
   const [isOpnameDirty, setIsOpnameDirty] = useState<boolean>(false);
 
   // Modal Print Type: Masuk/Keluar Masak per Batch, atau Rekap Mutasi
-  const [printReportType, setPrintReportType] = useState<string>('B26_OUT');
+  const [printReportType, setPrintReportType] = useState<string>('B24_OUT');
   // v3.x — rekap mingguan/bulanan: tanggal awal periode (default Senin berjalan /
   // tanggal 1 bulan berjalan, diisi otomatis saat mode dipilih).
   const [periodStart, setPeriodStart] = useState<string>('');
@@ -471,9 +471,9 @@ export default function StockMonitoringPage() {
   }, [stockItems, printReportType]);
 
   const reportSummary = useMemo(() => calculateStockSummary(reportItems), [reportItems]);
-  const reportPortions = getProductionPortionCount(reportItems[0]?.lastUsageDate, kuotaOverrides);
+  const reportPortions = getProductionPortionCount(reportItems[0]?.lastUsageDate, kuotaHistory);
   const reportPortionHeader = printReportType === 'MUTASI'
-    ? `Porsi produksi periode: ${getPortionScheduleText(batchMeta.latestMasakDate, kuotaOverrides)}`
+    ? `Porsi produksi periode: ${getPortionScheduleText(batchMeta.latestMasakDate, kuotaHistory)}`
     : printReportType.endsWith('_IN')
       ? `Master layanan: ${totalMasterKuota.toLocaleString('id-ID')} Porsi / Hari`
       : `Porsi: ${reportPortions.toLocaleString('id-ID')} / hari`;
@@ -484,8 +484,8 @@ export default function StockMonitoringPage() {
     return getStockPeriodRange(printReportType as StockPeriodType, periodStart);
   }, [isPeriodReport, periodStart, printReportType]);
   const dailyPeriodReports = useMemo(
-    () => periodRange ? buildDailyStockReports(stockItems, movements, periodRange, printReportType.endsWith('_IN') ? 'IN' : 'OUT', kuotaOverrides) : [],
-    [periodRange, stockItems, movements, printReportType, kuotaOverrides],
+    () => periodRange ? buildDailyStockReports(stockItems, movements, periodRange, printReportType.endsWith('_IN') ? 'IN' : 'OUT', kuotaHistory) : [],
+    [periodRange, stockItems, movements, printReportType, kuotaHistory],
   );
   // Isi otomatis tanggal awal saat mode rekap dipilih:
   // - WEEK_IN: Minggu (H-1) pekan berjalan (kadensi Sun-Thu)
@@ -1411,7 +1411,7 @@ export default function StockMonitoringPage() {
               </div>
 
               {pinError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700 flex items-start gap-2 animate-shake">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
                   <span>{pinError}</span>
                 </div>
@@ -2206,7 +2206,7 @@ export default function StockMonitoringPage() {
                   Menampilkan <strong>{filteredItems.length}</strong> bahan baku terdaftar
                 </div>
                 <div className="font-mono text-[13px] text-slate-500">
-                  Total Masuk ({batchMeta.inRange}): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak ({batchMeta.outRange}): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: {getPortionScheduleText(batchMeta.latestMasakDate, kuotaOverrides)})
+                  Total Masuk ({batchMeta.inRange}): <strong>{summary.totalKgMasuk} KG</strong> &bull; Total Masak ({batchMeta.outRange}): <strong>{summary.totalKgKeluar} KG</strong> (porsi masak: {getPortionScheduleText(batchMeta.latestMasakDate, kuotaHistory)})
                 </div>
               </div>
             </div>
@@ -3435,7 +3435,7 @@ export default function StockMonitoringPage() {
                 </strong>
                 {selectedItem.usedStock > 0 ? (
                   <span className="text-xs text-emerald-600 font-bold block mt-0.5">
-                    ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate, kuotaOverrides).toLocaleString('id-ID')} Porsi MBG tgl {formatTanggalIndo(selectedItem.lastUsageDate)}
+                    ✓ Selesai dimasak untuk {getProductionPortionCount(selectedItem.lastUsageDate, kuotaHistory).toLocaleString('id-ID')} Porsi MBG tgl {formatTanggalIndo(selectedItem.lastUsageDate)}
                   </span>
                 ) : (
                   <span className="text-xs text-slate-500 font-bold block mt-0.5">

@@ -8,8 +8,11 @@ import {
   STANDARD_AKG_REFERENCE,
   DailyMenuRecord,
   getEffectiveBeneficiariesForDate,
-  loadKuotaOverrides,
-  loadEffectiveKuotaOverrides,
+  loadKuotaHistory,
+  loadEffectiveKuotaHistory,
+  mergeKuotaHistory,
+  KUOTA_HISTORY_SEED,
+  type KuotaHistoryEntry,
 } from '@/lib/data';
 import {
   Calendar as CalendarIcon,
@@ -97,11 +100,11 @@ export default function PortalHome() {
   // Default ke HARI INI supaya laporan terbaru langsung tampil walau fetch cloud lambat/gagal
   const [selectedDate, setSelectedDate] = useState<string>(toIsoDateLocal(new Date()));
   // Master Kuota yang diedit dari halaman Operator (Alur 4) — dibaca ulang tiap ganti tanggal
-  const [kuotaOverrides, setKuotaOverrides] = useState<Record<string, number>>({});
+  const [kuotaHistory, setKuotaHistory] = useState<KuotaHistoryEntry[]>([]);
   useEffect(() => {
-    const refresh = () => setKuotaOverrides(loadKuotaOverrides());
+    const refresh = () => setKuotaHistory(mergeKuotaHistory(KUOTA_HISTORY_SEED, loadKuotaHistory()));
     refresh();
-    loadEffectiveKuotaOverrides().then(setKuotaOverrides).catch(() => {});
+    loadEffectiveKuotaHistory().then(setKuotaHistory).catch(() => {});
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, [selectedDate]);
@@ -233,7 +236,7 @@ export default function PortalHome() {
 
   const currentMenu = menuHistory.find((m) => m.date === selectedDate);
   const isLoadingReport = isSyncingMenus && !currentMenu;
-  const baselineBeneficiaries = getEffectiveBeneficiariesForDate(selectedDate, kuotaOverrides);
+  const baselineBeneficiaries = getEffectiveBeneficiariesForDate(selectedDate, kuotaHistory);
 
   const activeBeneficiaries = baselineBeneficiaries.map((site) => {
     const override = currentMenu?.overrides?.find((o) => o.siteId === site.id);
@@ -274,7 +277,7 @@ export default function PortalHome() {
   }, [weekStart]);
 
   const beneficiariesForDate = (date: string, menu?: DailyMenuRecord) => {
-    const base = getEffectiveBeneficiariesForDate(date, kuotaOverrides);
+    const base = getEffectiveBeneficiariesForDate(date, kuotaHistory);
     return base.map((site) => {
       const ov = menu?.overrides?.find((o) => o.siteId === site.id);
       if (ov) {
