@@ -106,9 +106,6 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
     window.addEventListener('storage', refresh);
     return () => window.removeEventListener('storage', refresh);
   }, [selectedDate]);
-  const [showCalendarModal, setShowCalendarModal] = useState<boolean>(false);
-  const [calendarMonth, setCalendarMonth] = useState<number>(9);
-  const [calendarYear, setCalendarYear] = useState<number>(2026);
 
   // Proteksi PIN Cetak Menu
   const [showPinModalMenu, setShowPinModalMenu] = useState<boolean>(false);
@@ -208,32 +205,6 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
   const totalMaster = useMemo(() => {
     return activeBeneficiaries.reduce((acc, site) => acc + site.masterCount, 0);
   }, [activeBeneficiaries]);
-
-  // Calendar Helpers
-  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(calendarYear, calendarMonth, 1).getDay();
-  const monthNames = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-  ];
-  const availableDatesSet = useMemo(() => new Set(menuHistory.map((m) => m.date)), [menuHistory]);
-
-  const prevMonth = () => {
-    if (calendarMonth === 0) {
-      setCalendarMonth(11);
-      setCalendarYear((y) => y - 1);
-    } else {
-      setCalendarMonth((m) => m - 1);
-    }
-  };
-  const nextMonth = () => {
-    if (calendarMonth === 11) {
-      setCalendarMonth(0);
-      setCalendarYear((y) => y + 1);
-    } else {
-      setCalendarMonth((m) => m + 1);
-    }
-  };
 
   // =============================================================
   // KATEGORI 2: ABSENSI & SDM RELAWAN
@@ -2886,66 +2857,6 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
           </div>
         </div>
       )}
-
-      {/* Modal Kalender Menu */}
-      {showCalendarModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-xl border border-line shadow-xl max-w-xs w-full p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <span className="font-semibold text-sm text-slate-900">
-                {monthNames[calendarMonth]} {calendarYear}
-              </span>
-              <div className="flex items-center gap-1">
-                <button onClick={prevMonth} className="p-1 rounded hover:bg-slate-100 cursor-pointer">
-                  <ChevronLeft className="w-4 h-4 text-slate-600" />
-                </button>
-                <button onClick={nextMonth} className="p-1 rounded hover:bg-slate-100 cursor-pointer">
-                  <ChevronRight className="w-4 h-4 text-slate-600" />
-                </button>
-                <button onClick={() => setShowCalendarModal(false)} className="p-1 rounded hover:bg-slate-100 cursor-pointer ml-1">
-                  <X className="w-4 h-4 text-slate-400" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 ">
-              <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1">
-              {Array.from({ length: firstDayOfWeek }).map((_, i) => (
-                <div key={`empty-${i}`} className="h-8" />
-              ))}
-              {Array.from({ length: daysInMonth }).map((_, i) => {
-                const day = i + 1;
-                const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const hasMenu = availableDatesSet.has(dateStr);
-                const isSelected = selectedDate === dateStr;
-
-                return (
-                  <button
-                    key={dateStr}
-                    onClick={() => {
-                      setSelectedDate(dateStr);
-                      setShowCalendarModal(false);
-                    }}
-                    className={`h-8 rounded text-sm font-bold transition-all flex items-center justify-center cursor-pointer ${
-                      isSelected
-                        ? 'bg-brand text-white'
-                        : hasMenu
-                        ? 'bg-ink/5 text-ink hover:bg-ink/10 font-bold border border-ink/15'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    {day}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* DRAWER KONTROL PANEL PORTAL (HAMBURGER - SLIDE DARI KIRI) */}
       {isDrawerOpen && (
         <div className="fixed inset-0 z-50 flex no-print">
