@@ -977,6 +977,20 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
     return map;
   }, [ledger, weekDays, todayDateStr]);
 
+  // Total upah per orang dalam seminggu: jumlah earnedAmount tercatat,
+  // BUKAN hadirCount x tarif hari ini — tarif pernah berubah (20 Nov),
+  // jadi perkalian tarif terkini membuat rekap periode lama salah dan
+  // tidak cocok dengan total ringkasan (calculatePeriodSummary).
+  const weeklyEarnedMap = useMemo(() => {
+    const map = new Map<string, number>();
+    const start = weekDays[0].date;
+    const end = weekDays[weekDays.length - 1].date;
+    ledger
+      .filter((e) => e.date >= start && e.date <= end && e.date <= todayDateStr && e.status === 'Hadir')
+      .forEach((e) => map.set(e.volunteerId, (map.get(e.volunteerId) || 0) + e.earnedAmount));
+    return map;
+  }, [ledger, weekDays, todayDateStr]);
+
   const weeklySummary = useMemo(() => {
     const start = weekDays[0].date;
     const end = weekDays[weekDays.length - 1].date;
@@ -1900,7 +1914,7 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
                             if (st === 'Hadir') hadirCount += 1;
                             return st;
                           });
-                          const totalEarned = hadirCount * person.dailyRate;
+                          const totalEarned = weeklyEarnedMap.get(person.id) || 0;
 
                           return (
                             <tr key={person.id} className={`hover:bg-slate-50/70 ${!person.isActive ? 'bg-slate-50/40 opacity-75' : ''}`}>
@@ -1980,7 +1994,9 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
                           const personMonthEntries = monthlyEntries.filter((e) => e.volunteerId === person.id);
                           const hadirCount = personMonthEntries.filter((e) => e.status === 'Hadir').length;
                           const izinCount = personMonthEntries.filter((e) => e.status === 'Izin' || e.status === 'Sakit').length;
-                          const totalEarned = hadirCount * person.dailyRate;
+                          const totalEarned = personMonthEntries
+                            .filter((e) => e.status === 'Hadir')
+                            .reduce((acc, e) => acc + e.earnedAmount, 0);
 
                           return (
                             <tr key={person.id} className={`hover:bg-slate-50/70 ${!person.isActive ? 'bg-slate-50/40 opacity-75' : ''}`}>
@@ -2642,7 +2658,7 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
                         if (st === 'Alpha') return 'A';
                         return '-';
                       });
-                      const totalEarned = hadirCount * person.dailyRate;
+                      const totalEarned = weeklyEarnedMap.get(person.id) || 0;
                       const isNonAktif = !person.isActive;
 
                       return (
