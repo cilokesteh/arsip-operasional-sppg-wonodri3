@@ -299,12 +299,17 @@ export default function StockMonitoringPage() {
   }, [bomMenus, batchMeta.latestMasakDate]);
 
   const bomBoxes = useMemo(() => {
+    // Label komponen menu hanya ditempel bila menu portal memang untuk
+    // tanggal masak batch ini. Kalau menu resmi belum terbit, bahan batch
+    // adalah untuk menu besok yang belum diketahui — menempelkan komponen
+    // menu kemarin menghasilkan label ngawur (mis. "Buah (Anggur): JERUK").
+    const menuCocok = bomMenu && bomMenu.date === batchMeta.latestMasakDate ? bomMenu : null;
     const order: { category: StockCategory; component?: string }[] = [
-      { category: 'Protein Hewani', component: bomMenu?.components.laukHewani },
-      { category: 'Protein Nabati', component: bomMenu?.components.laukNabati },
-      { category: 'Sayur', component: bomMenu?.components.sayur },
-      { category: 'Buah', component: bomMenu?.components.buah },
-      { category: 'Bahan Kering', component: bomMenu?.components.karbohidrat },
+      { category: 'Protein Hewani', component: menuCocok?.components.laukHewani },
+      { category: 'Protein Nabati', component: menuCocok?.components.laukNabati },
+      { category: 'Sayur', component: menuCocok?.components.sayur },
+      { category: 'Buah', component: menuCocok?.components.buah },
+      { category: 'Bahan Kering', component: menuCocok?.components.karbohidrat },
       { category: 'Rempah' },
       { category: 'Lainnya' },
     ];
