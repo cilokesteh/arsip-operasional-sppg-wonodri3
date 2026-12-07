@@ -247,7 +247,7 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
 
   const [absensiSubTab, setAbsensiSubTab] = useState<AbsensiSubTab>('harian');
   const [rekapPeriod, setRekapPeriod] = useState<'harian' | 'mingguan' | 'bulanan'>('harian');
-  const [selectedMonth, setSelectedMonth] = useState<string>('2026-10');
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => toIsoDateLocal(new Date()).slice(0, 7));
 
   const [searchName, setSearchName] = useState<string>('');
   const [filterSection, setFilterSection] = useState<string>('Semua');
@@ -257,7 +257,7 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [showPrintModalAbsensi, setShowPrintModalAbsensi] = useState<boolean>(false);
   const [showPrintWeeklyModal, setShowPrintWeeklyModal] = useState<boolean>(false);
-  const [printDateTarget, setPrintDateTarget] = useState<string>('2026-10-21');
+  const [printDateTarget, setPrintDateTarget] = useState<string>(() => toIsoDateLocal(new Date()));
 
   // Proteksi PIN Gaji
   const [isSalaryUnlocked, setIsSalaryUnlocked] = useState<boolean>(false);
@@ -707,39 +707,49 @@ export function UnifiedPortal({ initialCategory = 'arsip' }: UnifiedPortalProps)
     isDirtyRef.current = true;
   };
 
-  const handleSaveAttendance = () => {
+  const handleSaveAttendance = async () => {
     const updatedLedger = mergeAttendanceDay(ledger, selectedDate, currentDayDraft);
     setLedger(updatedLedger);
     saveLedgerToStorage(updatedLedger);
     setIsDirty(false);
     isDirtyRef.current = false;
-    setSaveToast(`✓ Presensi ${formatIndoDate(selectedDate)} tersimpan!`);
-    setTimeout(() => setSaveToast(null), 3000);
 
     // SINKRONKAN JUGA ARSIP HARIAN KE CLOUDFLARE KV (MULTI-DEVICE & PERMANEN)
-    fetch('https://sppg-sync-worker.cilokesteh.workers.dev/api/attendance/day', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        date: selectedDate,
-        records: currentDayDraft.map((e) => ({
-          volunteerId: e.volunteerId,
-          date: e.date,
-          status: e.status,
-          checkIn: e.checkIn,
-          checkOut: e.checkOut,
-          checkInTime: e.checkIn,
-          checkOutTime: e.checkOut,
-          earnedAmount: e.earnedAmount,
-          notes: e.notes,
-          paid: e.paid,
-          photoUrl: e.photoUrl,
-          checkInPhoto: e.photoUrl,
-          distanceMeters: e.distanceMeters,
-          isWithinRadius: e.isWithinRadius,
-        })),
-      }),
-    }).catch((err) => console.warn('Gagal sync presensi harian ke Cloudflare KV:', err));
+    // Toast harus jujur: kalau sync cloud gagal, bilang gagal — jangan
+    // tampilkan "tersimpan" seolah cloud sudah menerima.
+    let cloudOk = false;
+    try {
+      const res = await fetch('https://sppg-sync-worker.cilokesteh.workers.dev/api/attendance/day', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date: selectedDate,
+          records: currentDayDraft.map((e) => ({
+            volunteerId: e.volunteerId,
+            date: e.date,
+            status: e.status,
+            checkIn: e.checkIn,
+            checkOut: e.checkOut,
+            checkInTime: e.checkIn,
+            checkOutTime: e.checkOut,
+            earnedAmount: e.earnedAmount,
+            notes: e.notes,
+            paid: e.paid,
+            photoUrl: e.photoUrl,
+            checkInPhoto: e.photoUrl,
+            distanceMeters: e.distanceMeters,
+            isWithinRadius: e.isWithinRadius,
+          })),
+        }),
+      });
+      cloudOk = res.ok;
+    } catch (err) {
+      console.warn('Gagal sync presensi harian ke Cloudflare KV:', err);
+    }
+    setSaveToast(cloudOk
+      ? `✓ Presensi ${formatIndoDate(selectedDate)} tersimpan!`
+      : `Presensi ${formatIndoDate(selectedDate)} tersimpan di perangkat ini, tapi gagal sync ke cloud. Coba simpan lagi saat koneksi stabil.`);
+    setTimeout(() => setSaveToast(null), cloudOk ? 3000 : 6000);
   };
 
   const handleShiftDate = (daysOffset: number) => {

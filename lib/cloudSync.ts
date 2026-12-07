@@ -90,20 +90,3 @@ export async function deleteMenuFromCloud(dateStr: string): Promise<boolean> {
     return false;
   }
 }
-
-// Fallback batch save jika dibutuhkan
-export async function saveMenusToCloud(menus: DailyMenuRecord[]): Promise<boolean> {
-  try {
-    const res = await fetch(CLOUD_SYNC_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(menus),
-    });
-    const result = await res.json();
-    return !!result.success;
-  } catch {
-    return false;
-  }
-}

@@ -1552,7 +1552,9 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                       type="button"
                       onClick={async () => {
                         if (window.confirm('Kembalikan Master Kuota ke baseline (total 1.553 Porsi) mulai hari ini? Tanggal sebelumnya tidak berubah.')) {
-                          setKuotaHistory(await saveKuotaChange({}));
+                          const { history, cloudOk } = await saveKuotaChange({});
+                          setKuotaHistory(history);
+                          if (!cloudOk) alert('Kuota tersimpan di perangkat ini, tapi gagal terkirim ke cloud. Perangkat lain masih memakai kuota lama — coba simpan lagi saat koneksi stabil.');
                         }
                       }}
                       className="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 active:scale-95 transition-all cursor-pointer"
@@ -1658,8 +1660,10 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
                         const v = kuotaDraft[s.id];
                         if (v !== undefined && v !== s.masterCount) cleaned[s.id] = v;
                       }
-                      setKuotaHistory(await saveKuotaChange(cleaned));
+                      const { history, cloudOk } = await saveKuotaChange(cleaned);
+                      setKuotaHistory(history);
                       setIsEditingKuota(false);
+                      if (!cloudOk) alert('Kuota tersimpan di perangkat ini, tapi gagal terkirim ke cloud. Perangkat lain masih memakai kuota lama — coba simpan lagi saat koneksi stabil.');
                     }}
                     className="px-5 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all shadow-sm cursor-pointer"
                   >

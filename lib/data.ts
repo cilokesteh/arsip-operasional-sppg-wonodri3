@@ -359,13 +359,13 @@ export async function loadEffectiveKuotaHistory(): Promise<KuotaHistoryEntry[]> 
 // gabungan terbaru untuk state UI.
 export async function saveKuotaChange(
   overridesToday: Record<string, number>,
-): Promise<KuotaHistoryEntry[]> {
+): Promise<{ history: KuotaHistoryEntry[]; cloudOk: boolean }> {
   const merged = mergeKuotaHistory(KUOTA_HISTORY_SEED, loadKuotaHistory(), [
     { effectiveFrom: todayWib(), overrides: overridesToday },
   ]);
   saveKuotaHistory(merged);
-  await saveKuotaOverridesToCloud(overridesToday);
-  return merged;
+  const cloudOk = await saveKuotaOverridesToCloud(overridesToday);
+  return { history: merged, cloudOk };
 }
 
 // Baseline efektif: baseline per tanggal + kuota yang berlaku pada tanggal itu.
