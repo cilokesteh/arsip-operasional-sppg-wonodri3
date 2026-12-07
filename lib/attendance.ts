@@ -460,7 +460,12 @@ export function createAttendanceMonthlySummaryCsv(
         const izinCount = pEntries.filter((e) => e.status === 'Izin').length;
         const sakitCount = pEntries.filter((e) => e.status === 'Sakit').length;
         const liburCount = pEntries.filter((e) => e.status === 'Libur').length;
-        const earned = person.isActive ? hadirCount * person.dailyRate : 0;
+        // Total upah dari earnedAmount tercatat per hari, bukan hadir x tarif
+        // terkini — tarif berubah 20 Nov 2026, rekap yang melintasi tanggal
+        // itu akan salah bila memakai tarif sekarang untuk semua hari.
+        const earned = person.isActive
+          ? pEntries.filter((e) => e.status === 'Hadir').reduce((sum, e) => sum + (e.earnedAmount || 0), 0)
+          : 0;
         return { person, hadirCount, izinCount, sakitCount, liburCount, earned };
       })
       // Output bulanan hanya menampilkan relawan yang pernah hadir di bulan itu
@@ -492,7 +497,13 @@ export function createAttendanceWeeklyMatrixCsv(
   const end = weekDays[weekDays.length - 1].date;
   const weekEntries = ledger.filter((e) => e.date >= start && e.date <= end);
   const map = new Map<string, AttendanceStatus>();
-  weekEntries.forEach((e) => map.set(`${e.volunteerId}:${e.date}`, e.status));
+  const earnedMap = new Map<string, number>();
+  weekEntries.forEach((e) => {
+    map.set(`${e.volunteerId}:${e.date}`, e.status);
+    if (e.status === 'Hadir') {
+      earnedMap.set(e.volunteerId, (earnedMap.get(e.volunteerId) || 0) + (e.earnedAmount || 0));
+    }
+  });
 
   const headers = [
     'No',
@@ -519,7 +530,9 @@ export function createAttendanceWeeklyMatrixCsv(
           if (st === 'Hadir') hadirCount += 1;
           return st;
         });
-        const totalEarned = person.isActive ? hadirCount * person.dailyRate : 0;
+        // Dari earnedAmount tercatat, bukan hadir x tarif terkini (tarif
+        // berubah 20 Nov 2026).
+        const totalEarned = person.isActive ? (earnedMap.get(person.id) || 0) : 0;
         return { person, dailyStatuses, hadirCount, totalEarned };
       })
       // Output mingguan hanya menampilkan relawan yang pernah hadir di minggu itu

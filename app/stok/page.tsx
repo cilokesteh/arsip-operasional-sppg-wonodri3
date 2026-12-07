@@ -3821,7 +3821,7 @@ export default function StockMonitoringPage() {
                   {printReportType === 'B1_IN' &&
                     'Pada hari ini, Minggu tanggal 01 November 2026, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch 1 di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi Yayasan Berkat Makmur Sentosa dengan rincian sebagai berikut:'}
                   {printReportType === 'MUTASI' &&
-                    `Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (1.553 Porsi s.d. 16 Nov; 1.541 Porsi mulai 17 Nov) periode ${batchMeta.firstMasukFull} s/d ${batchMeta.latestMasakFull} pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:`}
+                    `Rekapitulasi mutasi siklus bahan baku makanan Program MBG SPPG Wonodri 3 (${getPortionScheduleText(batchMeta.latestMasakDate, kuotaHistory)} Porsi) periode ${batchMeta.firstMasukFull} s/d ${batchMeta.latestMasakFull} pasokan dari Yayasan Berkat Makmur Sentosa, mencakup seluruh kuantitas penerimaan barang masuk dan pengeluaran masak dapur secara penuh dengan rincian sebagai berikut:`}
                 </p>
 
                 {/* Tabel Dokumen A4 */}

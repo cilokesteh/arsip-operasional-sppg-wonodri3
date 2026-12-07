@@ -483,7 +483,13 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
             }
             saveMenusCache(list);
             setSavedMenuList(list);
-            saveSingleMenuToCloud(currentRecord).catch((e) => console.warn('Instant photo sync error:', e));
+            // Jangan diam-diam: foto tersimpan lokal tapi gagal ke cloud
+            // berarti perangkat lain tidak melihatnya.
+            saveSingleMenuToCloud(currentRecord)
+              .then((r) => {
+                if (!r.success) alert(`Foto ${stepName} tersimpan di perangkat ini, tapi gagal sync ke cloud (${r.error || 'koneksi gagal'}). Coba simpan ulang menu saat koneksi stabil.`);
+              })
+              .catch((e) => alert(`Foto ${stepName} tersimpan di perangkat ini, tapi gagal sync ke cloud. Coba simpan ulang menu saat koneksi stabil.`));
           }
         }
       } catch (err) {
