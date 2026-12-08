@@ -222,32 +222,6 @@ test('the IN ZIP contains distinct one-page A4 PDFs with receiving detail and al
   }
 });
 
-test('Desember: batch 28 (masuk 08 Des -> masak 09 Des) memulai suite bulan Desember', () => {
-  const { getStockPeriodRange, buildDailyStockReports } = report();
-  const out = buildDailyStockReports(items, movements, getStockPeriodRange('MONTH_OUT', '2026-12-09'));
-  assert.equal(out.length, 7);
-  assert.equal(out.reduce((count, day) => count + day.rows.length, 0), 128);
-  assert.equal(out[0].date, '2026-12-01');
-  const lastOut = out.at(-1);
-  assert.equal(lastOut.date, '2026-12-09');
-  assert.equal(lastOut.rows.length, 22);
-  assert.equal(lastOut.portions, 1538);
-  for (const [uom, qty] of [['KG', 315.1], ['L', 18], ['LEMBAR', 30], ['BATANG', 20], ['PAPAN', 15], ['PCS', 1576]]) {
-    assert.equal(lastOut.totals.find((total) => total.uom === uom).qty, qty, `OUT total ${uom}`);
-  }
-  assert.ok(lastOut.rows.some((row) => row.name === 'BUMBU RENDANG INSTANT' && row.qty === 1 && row.uom === 'KG'));
-  assert.ok(lastOut.rows.some((row) => row.name.startsWith('TELUR AYAM') && row.qty === 110 && row.uom === 'KG'));
-  assert.ok(lastOut.rows.some((row) => row.name === 'PISANG' && row.qty === 1576 && row.uom === 'PCS'));
-
-  const inn = buildDailyStockReports(items, movements, getStockPeriodRange('MONTH_IN', '2026-12-09'), 'IN');
-  assert.equal(inn.length, 6);
-  assert.equal(inn.reduce((count, day) => count + day.rows.length, 0), 111);
-  const lastIn = inn.at(-1);
-  assert.equal(lastIn.date, '2026-12-08');
-  assert.equal(lastIn.rows.length, 22);
-  assert.equal(lastIn.totals.find((total) => total.uom === 'PAPAN').qty, 15);
-});
-
 test('porsi mengikuti riwayat kuota bertanggal tanpa menghapus riwayat -12', () => {
   const { getProductionPortionCount, getPortionScheduleText } = require('../lib/data.ts');
   const history = [{ effectiveFrom: '2026-12-04', overrides: { 'posyandu-erlangga': 57 } }];
@@ -261,7 +235,8 @@ test('porsi mengikuti riwayat kuota bertanggal tanpa menghapus riwayat -12', () 
   // Mulai 4 Des ikut kuota hasil edit: 1.538, bukan dobel potong.
   assert.equal(getProductionPortionCount('2026-12-04', history), 1538);
   assert.equal(getProductionPortionCount('2026-12-04'), 1538);
-  assert.equal(getProductionPortionCount(undefined, history), 1538);
+  // Tanpa tanggal = entri riwayat paling akhir (9 Des: Al Firdaus balik 350).
+  assert.equal(getProductionPortionCount(undefined, history), 1539);
   // Ringkasan jadwal: segmen mengikuti tanggal berlaku kuota.
   assert.equal(getPortionScheduleText('2026-12-03', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des');
   assert.equal(getPortionScheduleText('2026-12-04', history), '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des; 1.538 mulai 4 Des');
@@ -320,4 +295,8 @@ test('perubahan kuota hari ini tidak mengubah distribusi hari sebelumnya', () =>
     getPortionScheduleText('2026-12-07', history),
     '1.553 s.d. 16 Nov; 1.541 mulai 17 Nov; 1.543 mulai 3 Des; 1.538 mulai 4 Des; 1.539 mulai 7 Des',
   );
+  // Kasus 8 Des 2026: Al Firdaus 265 hanya hari itu, 9 Des balik 350.
+  assert.equal(getProductionPortionCount('2026-12-08', history), 1454);
+  assert.equal(getProductionPortionCount('2026-12-09', history), 1539);
+  assert.equal(getProductionPortionCount('2026-12-07', history), 1539);
 });

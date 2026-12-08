@@ -186,10 +186,16 @@ export interface KuotaHistoryEntry {
 // - 3 Des 2026: Posyandu 62, total 1.543 (dikonfirmasi Tuan 7 Des 2026;
 //   hari itu SDN Pleburan 03 libur sehingga total distribusi 1.202).
 // - 4 Des 2026: Posyandu 62 -> 57 (dikonfirmasi Tuan, total 1.538).
+// - 7 Des 2026: Posyandu 57 -> 58 (total 1.539).
+// - 8 Des 2026: SD IT Al Firdaus 350 -> 265 HANYA hari itu (total 1.454);
+//   9 Des balik 350 (total 1.539) — dikonfirmasi Tuan 8 Des 2026.
 export const KUOTA_HISTORY_SEED: KuotaHistoryEntry[] = [
   { effectiveFrom: '2026-11-17', overrides: { [POSYANDU_SITE_ID]: 60 } },
   { effectiveFrom: '2026-12-03', overrides: { [POSYANDU_SITE_ID]: 62 } },
   { effectiveFrom: '2026-12-04', overrides: { [POSYANDU_SITE_ID]: 57 } },
+  { effectiveFrom: '2026-12-07', overrides: { [POSYANDU_SITE_ID]: 58 } },
+  { effectiveFrom: '2026-12-08', overrides: { [POSYANDU_SITE_ID]: 58, 'sd-it-al-firdaus': 265 } },
+  { effectiveFrom: '2026-12-09', overrides: { [POSYANDU_SITE_ID]: 58 } },
 ];
 
 export function todayWib(): string {
