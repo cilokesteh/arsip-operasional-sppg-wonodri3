@@ -140,7 +140,7 @@ export default function StockMonitoringPage() {
   const [isOpnameDirty, setIsOpnameDirty] = useState<boolean>(false);
 
   // Modal Print Type: Masuk/Keluar Masak per Batch, atau Rekap Mutasi
-  const [printReportType, setPrintReportType] = useState<string>('B24_OUT');
+  const [printReportType, setPrintReportType] = useState<string>('B28_OUT');
   // v3.x — rekap mingguan/bulanan: tanggal awal periode (default Senin berjalan /
   // tanggal 1 bulan berjalan, diisi otomatis saat mode dipilih).
   const [periodStart, setPeriodStart] = useState<string>('');
@@ -3571,10 +3571,10 @@ export default function StockMonitoringPage() {
                 <div className="text-center space-y-1">
                   <h3 className="text-sm sm:text-base font-black uppercase underline tracking-wider text-slate-950">
                     {/* Fallback Dinamis untuk Batch Baru (B22+) */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|[12][0-9])_OUT$/) && reportItems.length > 0 && (
                       `BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (${formatTanggalUpper(reportItems[0].lastUsageDate)})`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|[12][0-9])_IN$/) && reportItems.length > 0 && (
                       `BERITA ACARA PENERIMAAN FISIK BAHAN BAKU MASUK (${formatTanggalUpper(reportItems[0].lastRestockDate)})`
                     )}
                     {printReportType === 'B21_OUT' && 'BERITA ACARA PENGELUARAN & PEMAKAIAN BAHAN MASAK (30 NOV 2026)'}
@@ -3623,10 +3623,10 @@ export default function StockMonitoringPage() {
                   </h3>
                   <p className="text-[10px] font-mono text-slate-600">
                     {/* Fallback Dinamis Nomor Dokumen B22+ */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|[12][0-9])_OUT$/) && reportItems.length > 0 && (
                       `Nomor: BA-BK/SPPG-SMG3/BGN/2026/${reportItems[0].lastUsageDate.replace(/-/g, '').slice(4)}`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|[12][0-9])_IN$/) && reportItems.length > 0 && (
                       `Nomor: BA-LOG/SPPG-SMG3/BGN/2026/${reportItems[0].lastRestockDate.replace(/-/g, '').slice(4)}`
                     )}
                     {printReportType === 'B21_OUT' && 'Nomor: BA-BOM/SPPG-SMG3/BGN/2026/1130'}
@@ -3675,10 +3675,10 @@ export default function StockMonitoringPage() {
                   </p>
                   <p className="text-[11px] text-slate-700 font-bold">
                     {/* Fallback Dinamis Tanggal Dokumen B22+ */}
-                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|[12][0-9])_OUT$/) && reportItems.length > 0 && (
                       `Tanggal Pengolahan Masak: ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}`
                     )}
-                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
+                    {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|[12][0-9])_IN$/) && reportItems.length > 0 && (
                       `Tanggal Penerimaan: ${formatHariTanggalIndo(reportItems[0].lastRestockDate)}`
                     )}
                     {printReportType === 'B21_OUT' && 'Tanggal Pengolahan Masak: Senin, 30 November 2026'}
@@ -3730,10 +3730,10 @@ export default function StockMonitoringPage() {
                 {/* Narasi Resmi Sesuai Pilihan */}
                 <p className="text-[11px] leading-relaxed print:leading-snug text-justify text-slate-800">
                   {/* Fallback Dinamis Narasi Dokumen B22+ */}
-                  {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_OUT$/) && reportItems.length > 0 && (
+                  {printReportType.endsWith('_OUT') && !printReportType.match(/^B([1-9]|[12][0-9])_OUT$/) && reportItems.length > 0 && (
                     `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastUsageDate)}, telah dikeluarkan dan dialokasikan seluruh stok bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} dari gudang penyimpanan untuk proses pengolahan masak Program Makan Bergizi Gratis (MBG) sebanyak ${reportPortions.toLocaleString('id-ID')} Porsi pasokan dari ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
                   )}
-                  {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|1[0-9]|2[01])_IN$/) && reportItems.length > 0 && (
+                  {printReportType.endsWith('_IN') && !printReportType.match(/^B([1-9]|[12][0-9])_IN$/) && reportItems.length > 0 && (
                     `Pada hari ini, ${formatHariTanggalIndo(reportItems[0].lastRestockDate)}, telah diterima dan diverifikasi kuantitas timbangan fisik bahan baku Batch ${reportItems[0].batch.replace(/[^0-9]/g, '') || reportItems[0].batch} di fasilitas Central Kitchen SPPG Wonodri 3 dari mitra resmi ${reportItems[0].supplierName} dengan rincian sebagai berikut:`
                   )}
                   {printReportType === 'B21_OUT' &&

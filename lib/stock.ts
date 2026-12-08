@@ -61,10 +61,10 @@ export interface StockSummary {
   categoryCounts: Record<StockCategory, number>;
 }
 
-export const ARSIP_STOCK_INVENTORY_KEY = 'sppg_stock_inventory_v24';
-export const ARSIP_STOCK_MOVEMENTS_KEY = 'sppg_stock_movements_v25';
-export const LEGACY_ARSIP_STOCK_MOVEMENTS_KEY = 'sppg_stock_movements_v24';
-export const ARSIP_STOCK_OPNAME_DRAFT_KEY = 'sppg_stock_opname_draft_v24';
+export const ARSIP_STOCK_INVENTORY_KEY = 'sppg_stock_inventory_v25';
+export const ARSIP_STOCK_MOVEMENTS_KEY = 'sppg_stock_movements_v26';
+export const LEGACY_ARSIP_STOCK_MOVEMENTS_KEY = 'sppg_stock_movements_v25';
+export const ARSIP_STOCK_OPNAME_DRAFT_KEY = 'sppg_stock_opname_draft_v25';
 
 export const SUPPLIER_YAYASAN = 'Yayasan Berkat Makmur Sentosa';
 
@@ -959,6 +959,35 @@ export const BATCH_25_ITEMS: StockItem[] = [
 // BATCH 26: 12 Bahan Masuk 06 Des 2026 (Kamis) -> Keluar Masak 07 Des 2026 (Jumat)
 // Catatan: "HADAY PREMIUM SOY SAUCE" terlipat 2 baris di nota (HADAY PREMIUM SOY / SAUCE) -> SATU item 1.9 L.
 // Nama bahan verbatim nota: KIKKOMAN SC YAKINIKU, HADAY PREMIUM SOY SAUCE, BOMBAY, AYAM FILLET PAHA/DADA, TAHU SUSU (KONFIRMASI).
+// BATCH 28: 22 Bahan Masuk 08 Des 2026 (Selasa) -> Keluar Masak 09 Des 2026 (Rabu)
+// Menu resmi 09 Des belum terbit -> notes TANPA nama menu.
+// Angka verbatim OCR nota 08 Des; kertas nota 4 kolom (GOLONGAN|BAHAN|JUMLAH|SATUAN), semua baris berangka.
+// TELUR AYAM: nama verbatim 'KIRIM SENIN/ KONFIRMASI STOCK' dipertahankan utuh (jangan ditebak).
+export const BATCH_28_ITEMS: StockItem[] = [
+  { id: 'b28-01', sku: 'BGN-BHK-2801', name: 'BERAS', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 100, usedStock: 100, minStockAlert: 25, dailyUsageAvg: 100, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 100 KG (2026-12-08) -> Keluar masak 100 KG (2026-12-09)' },
+  { id: 'b28-02', sku: 'BGN-BHK-2802', name: 'BUMBU RENDANG INSTANT', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 1, usedStock: 1, minStockAlert: 0.25, dailyUsageAvg: 1, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1 KG (2026-12-08) -> Keluar masak 1 KG (2026-12-09)' },
+  { id: 'b28-03', sku: 'BGN-BHK-2803', name: 'ROYCO SAPI', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 1, usedStock: 1, minStockAlert: 0.25, dailyUsageAvg: 1, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1 KG (2026-12-08) -> Keluar masak 1 KG (2026-12-09)' },
+  { id: 'b28-04', sku: 'BGN-BHK-2804', name: 'GULA PASIR', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 3, usedStock: 3, minStockAlert: 0.75, dailyUsageAvg: 3, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 3 KG (2026-12-08) -> Keluar masak 3 KG (2026-12-09)' },
+  { id: 'b28-05', sku: 'BGN-BHK-2805', name: 'MAIZENA', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 1, usedStock: 1, minStockAlert: 0.25, dailyUsageAvg: 1, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1 KG (2026-12-08) -> Keluar masak 1 KG (2026-12-09)' },
+  { id: 'b28-06', sku: 'BGN-BHK-2806', name: 'MINYAK GORENG', category: 'Bahan Kering', uom: 'L', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 18, usedStock: 18, minStockAlert: 4.5, dailyUsageAvg: 18, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 18 L (2026-12-08) -> Keluar masak 18 L (2026-12-09)' },
+  { id: 'b28-07', sku: 'BGN-BHK-2807', name: 'ROYCO', category: 'Bahan Kering', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 1, usedStock: 1, minStockAlert: 0.25, dailyUsageAvg: 1, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1 KG (2026-12-08) -> Keluar masak 1 KG (2026-12-09)' },
+  { id: 'b28-08', sku: 'BGN-RMP-2808', name: 'BAWANG MERAH', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 3, usedStock: 3, minStockAlert: 0.75, dailyUsageAvg: 3, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 3 KG (2026-12-08) -> Keluar masak 3 KG (2026-12-09)' },
+  { id: 'b28-09', sku: 'BGN-RMP-2809', name: 'BAWANG PUTIH', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 2.5, usedStock: 2.5, minStockAlert: 0.625, dailyUsageAvg: 2.5, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 2.5 KG (2026-12-08) -> Keluar masak 2.5 KG (2026-12-09)' },
+  { id: 'b28-10', sku: 'BGN-RMP-2810', name: 'KEMIRI', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 1.5, usedStock: 1.5, minStockAlert: 0.375, dailyUsageAvg: 1.5, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1.5 KG (2026-12-08) -> Keluar masak 1.5 KG (2026-12-09)' },
+  { id: 'b28-11', sku: 'BGN-RMP-2811', name: 'LENGKUAS', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 0.25, usedStock: 0.25, minStockAlert: 0.0625, dailyUsageAvg: 0.25, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 0.25 KG (2026-12-08) -> Keluar masak 0.25 KG (2026-12-09)' },
+  { id: 'b28-12', sku: 'BGN-RMP-2812', name: 'JAHE', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 0.25, usedStock: 0.25, minStockAlert: 0.0625, dailyUsageAvg: 0.25, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 0.25 KG (2026-12-08) -> Keluar masak 0.25 KG (2026-12-09)' },
+  { id: 'b28-13', sku: 'BGN-RMP-2813', name: 'DAUN SALAM', category: 'Rempah', uom: 'LEMBAR', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 30, usedStock: 30, minStockAlert: 7.5, dailyUsageAvg: 30, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 30 LEMBAR (2026-12-08) -> Keluar masak 30 LEMBAR (2026-12-09)' },
+  { id: 'b28-14', sku: 'BGN-RMP-2814', name: 'SEREH', category: 'Rempah', uom: 'BATANG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 20, usedStock: 20, minStockAlert: 5, dailyUsageAvg: 20, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 20 BATANG (2026-12-08) -> Keluar masak 20 BATANG (2026-12-09)' },
+  { id: 'b28-15', sku: 'BGN-RMP-2815', name: 'DAUN JERUK', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 0.1, usedStock: 0.1, minStockAlert: 0.025, dailyUsageAvg: 0.1, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 0.1 KG (2026-12-08) -> Keluar masak 0.1 KG (2026-12-09)' },
+  { id: 'b28-16', sku: 'BGN-RMP-2816', name: 'ASAM JAWA', category: 'Rempah', uom: 'KG', storageLocation: 'Gudang Kering', currentStock: 0, initialStock: 0.5, usedStock: 0.5, minStockAlert: 0.125, dailyUsageAvg: 0.5, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 0.5 KG (2026-12-08) -> Keluar masak 0.5 KG (2026-12-09)' },
+  { id: 'b28-17', sku: 'BGN-PRH-2817', name: 'TELUR AYAM (KIRIM SENIN/ KONFIRMASI STOCK)', category: 'Protein Hewani', uom: 'KG', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 110, usedStock: 110, minStockAlert: 27.5, dailyUsageAvg: 110, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 110 KG (2026-12-08) -> Keluar masak 110 KG (2026-12-09) (nama verbatim nota: KIRIM SENIN/KONFIRMASI STOCK)' },
+  { id: 'b28-18', sku: 'BGN-PRN-2818', name: 'EDAMAME', category: 'Protein Nabati', uom: 'KG', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 30, usedStock: 30, minStockAlert: 7.5, dailyUsageAvg: 30, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 30 KG (2026-12-08) -> Keluar masak 30 KG (2026-12-09)' },
+  { id: 'b28-19', sku: 'BGN-PRN-2819', name: 'TEMPE', category: 'Protein Nabati', uom: 'PAPAN', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 15, usedStock: 15, minStockAlert: 3.75, dailyUsageAvg: 15, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 15 PAPAN (2026-12-08) -> Keluar masak 15 PAPAN (2026-12-09)' },
+  { id: 'b28-20', sku: 'BGN-SYR-2820', name: 'KACANG PANJANG', category: 'Sayur', uom: 'KG', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 30, usedStock: 30, minStockAlert: 7.5, dailyUsageAvg: 30, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 30 KG (2026-12-08) -> Keluar masak 30 KG (2026-12-09)' },
+  { id: 'b28-21', sku: 'BGN-SYR-2821', name: 'WORTEL', category: 'Sayur', uom: 'KG', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 30, usedStock: 30, minStockAlert: 7.5, dailyUsageAvg: 30, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 30 KG (2026-12-08) -> Keluar masak 30 KG (2026-12-09)' },
+  { id: 'b28-22', sku: 'BGN-BUH-2822', name: 'PISANG', category: 'Buah', uom: 'PCS', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 1576, usedStock: 1576, minStockAlert: 394, dailyUsageAvg: 1576, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-12-08', lastUsageDate: '2026-12-09', batch: '28-DEC', notes: 'Batch 28: Masuk 1576 PCS (2026-12-08) -> Keluar masak 1576 PCS (2026-12-09)' },
+];
+
 // BATCH 27: 20 Bahan Masuk 07 Des 2026 (Senin) -> Keluar Masak 08 Des 2026 (Selasa)
 // Menu resmi 08 Des belum terbit -> notes TANPA nama menu.
 // Angka verbatim OCR nota 07 Des. 'GORENG' di baris rempah = BAWANG MERAH GORENG (nama 2 baris di nota).
@@ -1301,8 +1330,8 @@ export const BATCH_13_ITEMS: StockItem[] = [
   { id: 'b13-21', sku: 'BGN-BUH-1301', name: 'PISANG', category: 'Buah', uom: 'PCS', storageLocation: 'Gudang Basah', currentStock: 0, initialStock: 1600, usedStock: 1600, minStockAlert: 200, dailyUsageAvg: 1600, supplierName: SUPPLIER_YAYASAN, lastRestockDate: '2026-11-17', lastUsageDate: '2026-11-18', batch: '13-NOV', notes: 'Batch 13: Masuk 1.600 PCS (17 Nov) -> Keluar 1.600 PCS (18 Nov) buah segar' },
 ];
 
-// Gabungan Semua Item Master Bahan Baku (26 Batch = 486 Item)
-export const DEFAULT_STOCK_ITEMS_ALL: StockItem[] = [...BATCH_27_ITEMS, ...BATCH_26_ITEMS, ...BATCH_25_ITEMS, ...BATCH_24_ITEMS, ...BATCH_23_ITEMS, ...BATCH_22_ITEMS, ...BATCH_21_ITEMS, ...BATCH_20_ITEMS, ...BATCH_19_ITEMS, ...BATCH_18_ITEMS, ...BATCH_17_ITEMS, ...BATCH_16_ITEMS, ...BATCH_15_ITEMS, ...BATCH_14_ITEMS, ...BATCH_13_ITEMS, ...BATCH_12_ITEMS, ...BATCH_11_ITEMS, ...BATCH_10_ITEMS, ...BATCH_9_ITEMS, ...BATCH_8_ITEMS, ...BATCH_7_ITEMS, ...BATCH_6_ITEMS, ...BATCH_5_ITEMS, ...BATCH_4_ITEMS, ...BATCH_3_ITEMS, ...BATCH_2_ITEMS, ...BATCH_1_ITEMS];
+// Gabungan Semua Item Master Bahan Baku (27 Batch = 528 Item)
+export const DEFAULT_STOCK_ITEMS_ALL: StockItem[] = [...BATCH_28_ITEMS, ...BATCH_27_ITEMS, ...BATCH_26_ITEMS, ...BATCH_25_ITEMS, ...BATCH_24_ITEMS, ...BATCH_23_ITEMS, ...BATCH_22_ITEMS, ...BATCH_21_ITEMS, ...BATCH_20_ITEMS, ...BATCH_19_ITEMS, ...BATCH_18_ITEMS, ...BATCH_17_ITEMS, ...BATCH_16_ITEMS, ...BATCH_15_ITEMS, ...BATCH_14_ITEMS, ...BATCH_13_ITEMS, ...BATCH_12_ITEMS, ...BATCH_11_ITEMS, ...BATCH_10_ITEMS, ...BATCH_9_ITEMS, ...BATCH_8_ITEMS, ...BATCH_7_ITEMS, ...BATCH_6_ITEMS, ...BATCH_5_ITEMS, ...BATCH_4_ITEMS, ...BATCH_3_ITEMS, ...BATCH_2_ITEMS, ...BATCH_1_ITEMS];
 
 // Register Mutasi Lengkap (26 Siklus):
 // B1: 16 Masuk (01 Nov) + 16 Keluar (02 Nov) = 32
@@ -1331,8 +1360,41 @@ export const DEFAULT_STOCK_ITEMS_ALL: StockItem[] = [...BATCH_27_ITEMS, ...BATCH
 // B24: 24 Masuk (02 Des) + 24 Keluar (03 Des) = 48
 // B25: 17 Masuk (03 Des) + 17 Keluar (04 Des) = 34
 // B27: 20 Masuk (07 Des) + 20 Keluar (08 Des) = 40
-// TOTAL KESELURUHAN: 1012 mutasi (506 item master x 2 arah)
+// B28: 22 Masuk (08 Des) + 22 Keluar (09 Des) = 44
+// TOTAL KESELURUHAN: 1056 mutasi (528 item master x 2 arah)
 export const DEFAULT_STOCK_MOVEMENTS: StockMovement[] = [
+  // --- 22 MASUK BATCH 28 (08 DES 2026) ---
+  ...BATCH_28_ITEMS.map((item, idx) => ({
+    id: `mov-20261208-in-${String(idx + 1).padStart(2, '0')}`,
+    date: '2026-12-08',
+    time: '04:30',
+    itemId: item.id,
+    itemName: item.name,
+    type: 'IN' as const,
+    qty: item.initialStock,
+    uom: item.uom,
+    balanceAfter: item.initialStock,
+    reference: 'GRN-20261208-01',
+    loggedBy: 'Security Andrie (Petugas Timbangan)',
+    notes: `Batch 28: Penerimaan bahan baku masuk dari ${SUPPLIER_YAYASAN} tgl 08 Des 2026`,
+  })),
+
+  // --- 22 KELUAR MASAK BATCH 28 (09 DES 2026) ---
+  ...BATCH_28_ITEMS.map((item, idx) => ({
+    id: `mov-20261209-out-${String(idx + 1).padStart(2, '0')}`,
+    date: '2026-12-09',
+    time: '05:00',
+    itemId: item.id,
+    itemName: item.name,
+    type: 'OUT' as const,
+    qty: item.usedStock,
+    uom: item.uom,
+    balanceAfter: 0,
+    reference: 'BOM-MSK-20261209',
+    loggedBy: 'Seksi Pengolahan Dapur',
+    notes: 'Batch 28: Pemakaian masak 1.538 Porsi MBG tgl 09 Des 2026 (menu resmi 09 Des belum terbit)',
+  })),
+
   // --- 20 MASUK BATCH 27 (07 DES 2026) ---
   ...BATCH_27_ITEMS.map((item, idx) => ({
     id: `mov-20261207-in-${String(idx + 1).padStart(2, '0')}`,
