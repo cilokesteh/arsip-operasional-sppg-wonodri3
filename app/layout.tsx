@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import FocusScrollFix from '@/components/FocusScrollFix';
 import './globals.css';
 
 /* Rebrand total (Des 2026): satu keluarga font, Plus Jakarta Sans —
@@ -33,6 +34,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={plusJakarta.variable}>
       <body className="min-h-screen bg-paper text-ink antialiased selection:bg-brand selection:text-white font-sans">
+        <FocusScrollFix />
         {children}
       </body>
     </html>
