@@ -32,6 +32,7 @@ import { DailyMenuRecord, getBeneficiariesForDate, getEffectiveBeneficiariesForD
 import { fetchMenusFromCloud, saveSingleMenuToCloud, deleteMenuFromCloud } from '@/lib/cloudSync';
 import { saveMenusCache, saveJsonQuotaSafe, evictStaleSppgKeys } from '@/lib/storageSafe';
 import { verifyPin, hasValidSession, clearSession } from '@/lib/auth';
+import { checkAkg } from '@/lib/akgCheck';
 
 interface AKGInputRaw {
   groupName: string;
@@ -513,6 +514,33 @@ Secara keseluruhan, kegiatan operasional SPPG Wonodri 3 berjalan dengan lancar d
     const akgKosong = [...Object.values(akgBesar), ...Object.values(akgKecil)]
       .some((v) => !String(v).trim() || isNaN(parseFloat(String(v).replace(',', '.'))));
     if (akgKosong && !confirm('Sebagian AKG masih kosong. Menu tetap disimpan dengan AKG kosong (0), bukan angka contoh. Lanjut simpan?')) {
+      return;
+    }
+
+    // Penjaga salah ketik AKG: energi hitungan makro harus mendekati energi
+    // tertulis. Kasus 8 Des 2026 lemak-karbohidrat tertukar lolos sampai
+    // tampil publik; sekarang diperingatkan sebelum simpan (tidak diblokir).
+    const parseAkgNum = (s: string) => {
+      const v = parseFloat(String(s).replace(',', '.'));
+      return isNaN(v) ? 0 : v;
+    };
+    const akgWarnings = [
+      ...checkAkg('Besar', {
+        energyKcal: parseAkgNum(akgBesar.energyKcal),
+        proteinG: parseAkgNum(akgBesar.proteinG),
+        fatG: parseAkgNum(akgBesar.fatG),
+        carbsG: parseAkgNum(akgBesar.carbsG),
+        fiberG: parseAkgNum(akgBesar.fiberG),
+      }),
+      ...checkAkg('Kecil', {
+        energyKcal: parseAkgNum(akgKecil.energyKcal),
+        proteinG: parseAkgNum(akgKecil.proteinG),
+        fatG: parseAkgNum(akgKecil.fatG),
+        carbsG: parseAkgNum(akgKecil.carbsG),
+        fiberG: parseAkgNum(akgKecil.fiberG),
+      }),
+    ];
+    if (akgWarnings.length > 0 && !confirm(`${akgWarnings.join('\n')}\n\nTetap simpan apa adanya?`)) {
       return;
     }
 
