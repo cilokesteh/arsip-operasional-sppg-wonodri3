@@ -198,9 +198,9 @@ export default function StockMonitoringPage() {
     }
     return [...map.entries()]
       .sort((a, b) => {
-        const dateA = a[1][0]?.lastUsageDate || '';
-        const dateB = b[1][0]?.lastUsageDate || '';
-        return dateB.localeCompare(dateA);
+        const na = parseInt(a[0].match(/\d+/)?.[0] || '0', 10);
+        const nb = parseInt(b[0].match(/\d+/)?.[0] || '0', 10);
+        return nb - na;
       })
       .map(([batchName, items]) => {
         const restockDate = items.reduce((a, it) => (!a || (it.lastRestockDate && it.lastRestockDate < a) ? it.lastRestockDate : a), '');
@@ -210,8 +210,8 @@ export default function StockMonitoringPage() {
         return {
           label: `Batch ${batchNum}`,
           options: [
-            { value: `B${batchNum}_OUT`, icon: '📤', title: 'Keluar Masak', count: items.length },
-            { value: `B${batchNum}_IN`, icon: '📥', title: 'Masuk', count: items.length },
+            { value: `B${batchNum}_OUT`, icon: '📤', title: `Keluar Masak ${fmtDayShort(usageDate)}`, count: items.length },
+            { value: `B${batchNum}_IN`, icon: '📥', title: `Masuk ${fmtDayShort(restockDate)}`, count: items.length },
           ],
         };
       });
