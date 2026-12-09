@@ -673,7 +673,7 @@ export default function PortalHome() {
             {/* ==================== TAB: RINGKASAN ==================== */}
             {activeTab === 'overview' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-                {/* Menu hari ini — foto jadi banner dengan judul di atas foto */}
+                {/* Menu hari ini — foto tampil utuh, judul di bawah foto (tidak menutupi foto) */}
                 <section className="lg:col-span-12 panel overflow-hidden">
                   <div className="relative aspect-[16/9] sm:aspect-[21/9] bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -682,15 +682,12 @@ export default function PortalHome() {
                       alt={currentMenu.title}
                       className="absolute inset-0 w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" aria-hidden="true" />
-                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
-                      <p className="text-xs font-bold uppercase tracking-[0.08em] text-white/80">Menu hari ini</p>
-                      <h2 className="font-heading text-xl sm:text-2xl font-bold leading-snug text-white mt-0.5">
-                        {currentMenu.title}
-                      </h2>
-                    </div>
                   </div>
                   <div className="p-4 sm:p-5">
+                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Menu hari ini</p>
+                    <h2 className="font-heading text-xl sm:text-2xl font-bold leading-snug text-slate-900 mt-0.5 mb-3">
+                      {currentMenu.title}
+                    </h2>
                     <ul className="grid grid-cols-2 gap-2" aria-label="Isi ompreng">
                       {COMPONENT_META.map((c) => (
                         <li
