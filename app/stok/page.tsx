@@ -1666,8 +1666,8 @@ export default function StockMonitoringPage() {
             </div>
             <div className="space-y-0.5 min-w-0">
               <span className="text-[11px] font-bold text-slate-500 block">Total Masuk</span>
-              <div className="text-lg sm:text-xl font-bold text-emerald-700">
-                {summary.totalKgMasuk} KG
+              <div className="text-base sm:text-xl font-bold text-emerald-700 whitespace-nowrap">
+                {summary.totalKgMasuk.toLocaleString('id-ID', { maximumFractionDigits: 2 })} KG
               </div>
               <span className="text-[11px] text-emerald-600 font-medium block">{batchMeta.inRange} &bull; +{summary.totalQtyNonKgMasuk} Unit &bull; Buka Mutasi &rarr;</span>
             </div>
@@ -1687,8 +1687,8 @@ export default function StockMonitoringPage() {
             </div>
             <div className="space-y-0.5 min-w-0">
               <span className="text-[11px] font-bold text-slate-500 block">Total Keluar Masak</span>
-              <div className="text-lg sm:text-xl font-bold text-indigo-700">
-                {summary.totalKgKeluar} KG
+              <div className="text-base sm:text-xl font-bold text-indigo-700 whitespace-nowrap">
+                {summary.totalKgKeluar.toLocaleString('id-ID', { maximumFractionDigits: 2 })} KG
               </div>
               <span className="text-[11px] text-indigo-600 font-medium block">{currentProductionPortions.toLocaleString('id-ID')} Porsi &bull; Buka Mutasi &rarr;</span>
             </div>
@@ -2020,7 +2020,7 @@ export default function StockMonitoringPage() {
                       key={item.id}
                       className="bg-white rounded-xl border border-line p-4 space-y-3"
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between">
                         <div className="min-w-0">
                           <h4 className="font-bold text-slate-900 text-sm leading-snug">{item.name}</h4>
                           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -2042,7 +2042,7 @@ export default function StockMonitoringPage() {
                             </span>
                           </div>
                         </div>
-                        <div className="shrink-0">{getStatusBadge(status, daysLeft, `{fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</div>
+                        <div className="shrink-0">{getStatusBadge(status, daysLeft, `${fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 text-center">
@@ -2204,7 +2204,7 @@ export default function StockMonitoringPage() {
                             </td>
 
                             {/* Status */}
-                            <td className="py-3.5 px-3 text-center">{getStatusBadge(status, daysLeft, `{fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</td>
+                            <td className="py-3.5 px-3 text-center">{getStatusBadge(status, daysLeft, `${fmtDayShort(item.lastUsageDate).toUpperCase()}`)}</td>
 
                             {/* Aksi Cepat */}
                             <td className="py-3.5 px-4 text-center">
