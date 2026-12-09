@@ -208,10 +208,10 @@ export default function StockMonitoringPage() {
         const numMatch = batchName.match(/\d+/);
         const batchNum = numMatch ? numMatch[0].replace(/^0+/, '') : batchName;
         return {
-          label: `Batch ${batchNum} — Masuk ${fmtDayShort(restockDate)} / Masak ${fmtDayShort(usageDate)}`,
+          label: `Batch ${batchNum}`,
           options: [
-            { value: `B${batchNum}_OUT`, icon: '📤', title: `Keluar Masak ${fmtDayShort(usageDate)}`, count: items.length },
-            { value: `B${batchNum}_IN`, icon: '📥', title: `Masuk ${fmtDayShort(restockDate)}`, count: items.length },
+            { value: `B${batchNum}_OUT`, icon: '📤', title: 'Keluar Masak', count: items.length },
+            { value: `B${batchNum}_IN`, icon: '📥', title: 'Masuk', count: items.length },
           ],
         };
       });
@@ -808,7 +808,7 @@ export default function StockMonitoringPage() {
       })
       .map(([code, v]) => ({
         code,
-        label: `Batch ${fmtDayShort(v.restock)} → Masak ${fmtDayShort(v.usage)} (${v.count})`,
+        label: `Batch ${parseInt(code.match(/\d+/)?.[0] || '0', 10)} (${v.count})`,
       }));
   }, [stockItems]);
 
