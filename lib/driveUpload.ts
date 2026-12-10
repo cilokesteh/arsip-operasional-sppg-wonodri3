@@ -22,11 +22,19 @@ async function compressImageFile(file: File, maxWidth = 1000, quality = 0.75): P
 
     img.onload = () => {
       URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width > maxWidth) {
-        height = Math.round((height * maxWidth) / width);
-        width = maxWidth;
+      // Crop tengah presisi 16:9 (rasio frame foto menu) supaya foto pas
+      // memenuhi frame tanpa selisih kanan-kiri/atas-bawah.
+      const targetRatio = 16 / 9;
+      let cropW = img.width, cropH = img.height, cropX = 0, cropY = 0;
+      if (img.width / img.height > targetRatio) {
+        cropW = Math.round(img.height * targetRatio);
+        cropX = Math.round((img.width - cropW) / 2);
+      } else {
+        cropH = Math.round(img.width / targetRatio);
+        cropY = Math.round((img.height - cropH) / 2);
       }
+      const width = Math.min(maxWidth, cropW);
+      const height = Math.round(width / targetRatio);
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -42,7 +50,7 @@ async function compressImageFile(file: File, maxWidth = 1000, quality = 0.75): P
         return;
       }
 
-      ctx.drawImage(img, 0, 0, width, height);
+      ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, width, height);
       const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
       const base64 = compressedDataUrl.split(',')[1];
       resolve({ base64, type: 'image/jpeg' });

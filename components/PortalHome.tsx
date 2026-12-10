@@ -675,12 +675,12 @@ export default function PortalHome() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
                 {/* Menu hari ini — foto tampil utuh, judul di bawah foto (tidak menutupi foto) */}
                 <section className="lg:col-span-12 panel overflow-hidden">
-                  <div className="relative aspect-[16/9] sm:aspect-[21/9] bg-slate-100">
+                  <div className="relative aspect-[16/9] bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={currentMenu.menuPhotoUrl || '/gallery-1.jpg'}
                       alt={currentMenu.title}
-                      className="absolute inset-0 w-full h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-cover object-center"
                     />
                   </div>
                   <div className="p-4 sm:p-5">
