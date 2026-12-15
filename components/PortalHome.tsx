@@ -675,12 +675,12 @@ export default function PortalHome() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
                 {/* Menu hari ini — foto tampil utuh, judul di bawah foto (tidak menutupi foto) */}
                 <section className="lg:col-span-12 panel overflow-hidden">
-                  <div className="relative aspect-[16/9] bg-slate-100">
+                  <div className="relative bg-slate-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={currentMenu.menuPhotoUrl || '/gallery-1.jpg'}
                       alt={currentMenu.title}
-                      className="absolute inset-0 w-full h-full object-cover object-center"
+                      className="block w-full h-auto"
                     />
                   </div>
                   <div className="p-4 sm:p-5">
@@ -901,12 +901,12 @@ export default function PortalHome() {
                     </h2>
                   </div>
                   <div className="p-4 sm:p-5 space-y-4">
-                    <div className="relative rounded-xl overflow-hidden border border-line bg-slate-100 aspect-[16/10] w-full">
+                    <div className="relative rounded-xl overflow-hidden border border-line bg-slate-100 w-full">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={currentMenu.menuPhotoUrl || '/gallery-1.jpg'}
                         alt={currentMenu.title}
-                        className="w-full h-full object-cover"
+                        className="block w-full h-auto"
                       />
                     </div>
                     <div>
